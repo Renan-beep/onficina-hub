@@ -1138,9 +1138,10 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                     await avancarEtapa("finalizado", "Veículo entregue ao cliente");
                     setAvaliacaoDialogOpen(true);
                   }}
-                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all"
+                  disabled={avancando}
+                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Truck className="mr-2 inline h-4 w-4" /> Confirmar entrega → Finalizado
+                  <Truck className="mr-2 inline h-4 w-4" /> {avancando ? "Aguarde..." : "Confirmar entrega → Finalizado"}
                 </button>
               </div>
             )}
