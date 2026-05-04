@@ -525,24 +525,16 @@ const OSSheetContent = ({ os, onClose }: Props) => {
     const modelo = os.veiculos?.modelo || "";
     const placa = os.veiculos?.placa || "";
     const tel = os.clientes?.telefone?.replace(/\D/g, "") || "";
-
     const listaServicos = os.os_servicos?.length
       ? os.os_servicos.map((s) => `• ${s.nome_servico}`).join("\n")
       : "• Serviço contratado";
-
-    const msg = `Olá, ${nome}! 👋
-
-Seu veículo *${marca} ${modelo} - ${placa}* já está em atendimento aqui na *${oficinaNome}*.
-
-Serviços contratados:
-${listaServicos}
-
-Acompanhe em tempo real cada etapa do seu serviço pelo link abaixo — você vê exatamente o que está sendo feito no seu carro:
-
-🔗 ${clienteUrl}
-
-Qualquer dúvida estamos à disposição. Obrigado pela confiança! 🚗`;
-
+    const msg =
+      `Olá, ${nome}!\n\n` +
+      `Seu veículo *${marca} ${modelo} - ${placa}* já está em atendimento aqui na *${oficinaNome}*.\n\n` +
+      `Serviços contratados:\n${listaServicos}\n\n` +
+      `Acompanhe em tempo real cada etapa do seu serviço pelo link abaixo:\n\n` +
+      `${clienteUrl}\n\n` +
+      `Qualquer dúvida estamos à disposição. Obrigado pela confiança!`;
     if (!tel) return null;
     return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
   }
@@ -553,9 +545,12 @@ Qualquer dúvida estamos à disposição. Obrigado pela confiança! 🚗`;
     const modelo = os.veiculos?.modelo || "";
     const placa = os.veiculos?.placa || "";
     const tel = os.clientes?.telefone?.replace(/\D/g, "") || "";
-
-    const msg = `Olá, ${nome}!\n\nBoa notícia! Seu veículo *${marca} ${modelo} - ${placa}* está *pronto para retirada* aqui na *${oficinaNome}*.\n\nPode vir buscar quando preferir — estamos te esperando!\n\nQualquer dúvida, é só chamar.`;
-
+    const msg =
+      `Olá, ${nome}!\n\n` +
+      `Boa notícia! Seu veículo *${marca} ${modelo} - ${placa}* ` +
+      `está *pronto para retirada* aqui na *${oficinaNome}*.\n\n` +
+      `Pode vir buscar quando preferir. Estamos te esperando!\n\n` +
+      `Qualquer dúvida, é só chamar.`;
     if (!tel) return null;
     return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
   }
@@ -566,23 +561,18 @@ Qualquer dúvida estamos à disposição. Obrigado pela confiança! 🚗`;
     const modelo = os.veiculos?.modelo || "";
     const placa = os.veiculos?.placa || "";
     const tel = os.clientes?.telefone?.replace(/\D/g, "") || "";
-
-    const msg = `Olá, ${nome}! ✅
-
-O serviço do seu *${marca} ${modelo} - ${placa}* foi concluído com sucesso!
-
-Pode vir buscar seu veículo. Estamos te esperando aqui na *${oficinaNome}*.
-
-Sua opinião é muito importante pra nós. Leva só 30 segundos — avalie nosso atendimento:
-
-⭐ ${avaliacaoUrl}
-
-Obrigado pela preferência! Até a próxima. 🙏`;
-
+    const msg =
+      `Olá, ${nome}!\n\n` +
+      `O serviço do seu *${marca} ${modelo} - ${placa}* ` +
+      `foi concluído com sucesso!\n\n` +
+      `Pode vir buscar seu veículo. Estamos te esperando aqui na *${oficinaNome}*.\n\n` +
+      `Sua opinião é muito importante pra nós. ` +
+      `Leva só 30 segundos — avalie nosso atendimento:\n\n` +
+      `${avaliacaoUrl}\n\n` +
+      `Obrigado pela preferência! Ate a proxima.`;
     if (!tel) return null;
     return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
   }
-
   const fotosEntradaUrls = (os.fotos_entrada as string[] | null) || [];
   const fotosSaidaUrls = (os.fotos_saida as string[] | null) || [];
 
