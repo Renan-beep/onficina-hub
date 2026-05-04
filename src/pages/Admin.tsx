@@ -31,6 +31,7 @@ const pages: Record<string, React.ComponentType<any>> = {
   config: DemoConfig,
   patio: DemoPatio,
   analytics: DemoAnalytics,
+  estoque: DemoEstoque,
 };
 
 const OPERADOR_BLOCKED = new Set(["financeiro", "config"]);
