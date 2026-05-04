@@ -377,6 +377,207 @@ export type Database = {
         }
         Relationships: []
       }
+      estoque_equipamentos: {
+        Row: {
+          ativo: boolean
+          categoria: string
+          codigo_patrimonio: string | null
+          created_at: string
+          data_aquisicao: string | null
+          estado: string
+          fornecedor_id: string | null
+          id: string
+          localizacao: string | null
+          marca: string | null
+          modelo: string | null
+          nome: string
+          numero_serie: string | null
+          observacoes: string | null
+          oficina_id: string
+          proxima_manutencao: string | null
+          valor_aquisicao: number
+        }
+        Insert: {
+          ativo?: boolean
+          categoria: string
+          codigo_patrimonio?: string | null
+          created_at?: string
+          data_aquisicao?: string | null
+          estado?: string
+          fornecedor_id?: string | null
+          id?: string
+          localizacao?: string | null
+          marca?: string | null
+          modelo?: string | null
+          nome: string
+          numero_serie?: string | null
+          observacoes?: string | null
+          oficina_id: string
+          proxima_manutencao?: string | null
+          valor_aquisicao?: number
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string
+          codigo_patrimonio?: string | null
+          created_at?: string
+          data_aquisicao?: string | null
+          estado?: string
+          fornecedor_id?: string | null
+          id?: string
+          localizacao?: string | null
+          marca?: string | null
+          modelo?: string | null
+          nome?: string
+          numero_serie?: string | null
+          observacoes?: string | null
+          oficina_id?: string
+          proxima_manutencao?: string | null
+          valor_aquisicao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_equipamentos_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estoque_insumos: {
+        Row: {
+          ativo: boolean
+          categoria: string
+          codigo: string | null
+          codigo_cor: string | null
+          created_at: string
+          custo_unitario: number
+          estoque_atual: number
+          estoque_minimo: number
+          fornecedor_id: string | null
+          id: string
+          localizacao: string | null
+          lote: string | null
+          nome: string
+          oficina_id: string
+          unidade: string
+          validade: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          categoria: string
+          codigo?: string | null
+          codigo_cor?: string | null
+          created_at?: string
+          custo_unitario?: number
+          estoque_atual?: number
+          estoque_minimo?: number
+          fornecedor_id?: string | null
+          id?: string
+          localizacao?: string | null
+          lote?: string | null
+          nome: string
+          oficina_id: string
+          unidade: string
+          validade?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string
+          codigo?: string | null
+          codigo_cor?: string | null
+          created_at?: string
+          custo_unitario?: number
+          estoque_atual?: number
+          estoque_minimo?: number
+          fornecedor_id?: string | null
+          id?: string
+          localizacao?: string | null
+          lote?: string | null
+          nome?: string
+          oficina_id?: string
+          unidade?: string
+          validade?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_insumos_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estoque_pecas: {
+        Row: {
+          ativo: boolean
+          categoria: string
+          codigo: string | null
+          codigo_fabricante: string | null
+          created_at: string
+          custo_unitario: number
+          estoque_atual: number
+          estoque_minimo: number
+          fornecedor_id: string | null
+          id: string
+          localizacao: string | null
+          marca: string | null
+          modelo_compativel: string | null
+          nome: string
+          oficina_id: string
+          preco_venda: number
+          unidade: string
+        }
+        Insert: {
+          ativo?: boolean
+          categoria: string
+          codigo?: string | null
+          codigo_fabricante?: string | null
+          created_at?: string
+          custo_unitario?: number
+          estoque_atual?: number
+          estoque_minimo?: number
+          fornecedor_id?: string | null
+          id?: string
+          localizacao?: string | null
+          marca?: string | null
+          modelo_compativel?: string | null
+          nome: string
+          oficina_id: string
+          preco_venda?: number
+          unidade?: string
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string
+          codigo?: string | null
+          codigo_fabricante?: string | null
+          created_at?: string
+          custo_unitario?: number
+          estoque_atual?: number
+          estoque_minimo?: number
+          fornecedor_id?: string | null
+          id?: string
+          localizacao?: string | null
+          marca?: string | null
+          modelo_compativel?: string | null
+          nome?: string
+          oficina_id?: string
+          preco_venda?: number
+          unidade?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_pecas_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       financeiro_lancamentos: {
         Row: {
           created_at: string
@@ -418,7 +619,6 @@ export type Database = {
       fornecedores: {
         Row: {
           ativo: boolean
-          categoria: string | null
           cnpj: string | null
           created_at: string
           email: string | null
@@ -427,10 +627,10 @@ export type Database = {
           observacoes: string | null
           oficina_id: string
           telefone: string | null
+          tipo: string | null
         }
         Insert: {
           ativo?: boolean
-          categoria?: string | null
           cnpj?: string | null
           created_at?: string
           email?: string | null
@@ -439,10 +639,10 @@ export type Database = {
           observacoes?: string | null
           oficina_id: string
           telefone?: string | null
+          tipo?: string | null
         }
         Update: {
           ativo?: boolean
-          categoria?: string | null
           cnpj?: string | null
           created_at?: string
           email?: string | null
@@ -451,8 +651,53 @@ export type Database = {
           observacoes?: string | null
           oficina_id?: string
           telefone?: string | null
+          tipo?: string | null
         }
         Relationships: []
+      }
+      manutencoes_equipamento: {
+        Row: {
+          created_at: string
+          custo: number
+          data_manutencao: string
+          descricao: string | null
+          equipamento_id: string
+          id: string
+          oficina_id: string
+          proxima_manutencao: string | null
+          tipo: string
+        }
+        Insert: {
+          created_at?: string
+          custo?: number
+          data_manutencao?: string
+          descricao?: string | null
+          equipamento_id: string
+          id?: string
+          oficina_id: string
+          proxima_manutencao?: string | null
+          tipo: string
+        }
+        Update: {
+          created_at?: string
+          custo?: number
+          data_manutencao?: string
+          descricao?: string | null
+          equipamento_id?: string
+          id?: string
+          oficina_id?: string
+          proxima_manutencao?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manutencoes_equipamento_equipamento_id_fkey"
+            columns: ["equipamento_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_equipamentos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       movimentacoes_estoque: {
         Row: {
@@ -461,9 +706,11 @@ export type Database = {
           id: string
           motivo: string | null
           oficina_id: string
+          preco_venda: number
           produto_id: string
           quantidade: number
           tipo: string
+          tipo_estoque: string
         }
         Insert: {
           created_at?: string
@@ -471,9 +718,11 @@ export type Database = {
           id?: string
           motivo?: string | null
           oficina_id: string
+          preco_venda?: number
           produto_id: string
           quantidade: number
           tipo: string
+          tipo_estoque: string
         }
         Update: {
           created_at?: string
@@ -481,19 +730,13 @@ export type Database = {
           id?: string
           motivo?: string | null
           oficina_id?: string
+          preco_venda?: number
           produto_id?: string
           quantidade?: number
           tipo?: string
+          tipo_estoque?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "movimentacoes_estoque_produto_id_fkey"
-            columns: ["produto_id"]
-            isOneToOne: false
-            referencedRelation: "produtos_estoque"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       oficinas: {
         Row: {
@@ -898,6 +1141,7 @@ export type Database = {
           observacoes: string | null
           oficina_id: string
           status: string
+          tipo_estoque: string | null
           valor_total: number
         }
         Insert: {
@@ -911,6 +1155,7 @@ export type Database = {
           observacoes?: string | null
           oficina_id: string
           status?: string
+          tipo_estoque?: string | null
           valor_total?: number
         }
         Update: {
@@ -924,76 +1169,12 @@ export type Database = {
           observacoes?: string | null
           oficina_id?: string
           status?: string
+          tipo_estoque?: string | null
           valor_total?: number
         }
         Relationships: [
           {
             foreignKeyName: "pedidos_compra_fornecedor_id_fkey"
-            columns: ["fornecedor_id"]
-            isOneToOne: false
-            referencedRelation: "fornecedores"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      produtos_estoque: {
-        Row: {
-          ativo: boolean
-          categoria: string
-          codigo: string | null
-          codigo_cor: string | null
-          created_at: string
-          custo_unitario: number
-          estoque_atual: number
-          estoque_minimo: number
-          fornecedor_id: string | null
-          id: string
-          localizacao: string | null
-          lote: string | null
-          nome: string
-          oficina_id: string
-          unidade: string
-          validade: string | null
-        }
-        Insert: {
-          ativo?: boolean
-          categoria: string
-          codigo?: string | null
-          codigo_cor?: string | null
-          created_at?: string
-          custo_unitario?: number
-          estoque_atual?: number
-          estoque_minimo?: number
-          fornecedor_id?: string | null
-          id?: string
-          localizacao?: string | null
-          lote?: string | null
-          nome: string
-          oficina_id: string
-          unidade: string
-          validade?: string | null
-        }
-        Update: {
-          ativo?: boolean
-          categoria?: string
-          codigo?: string | null
-          codigo_cor?: string | null
-          created_at?: string
-          custo_unitario?: number
-          estoque_atual?: number
-          estoque_minimo?: number
-          fornecedor_id?: string | null
-          id?: string
-          localizacao?: string | null
-          lote?: string | null
-          nome?: string
-          oficina_id?: string
-          unidade?: string
-          validade?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "produtos_estoque_fornecedor_id_fkey"
             columns: ["fornecedor_id"]
             isOneToOne: false
             referencedRelation: "fornecedores"
