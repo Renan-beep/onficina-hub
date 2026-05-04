@@ -105,6 +105,11 @@ const DemoConfig = () => {
   const [digestEmail, setDigestEmail] = useState("");
   const [savingDigest, setSavingDigest] = useState(false);
 
+  // ===== Mercado Pago =====
+  const [mpToken, setMpToken] = useState("");
+  const [mpPublicKey, setMpPublicKey] = useState("");
+  const [savingMp, setSavingMp] = useState(false);
+
   const { data: servicosCatalogo } = useQuery({
     queryKey: ["servicos-catalogo-config", oficina_id],
     enabled: !!oficina_id,
