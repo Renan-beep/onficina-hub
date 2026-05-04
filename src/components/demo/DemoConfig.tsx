@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Star, ExternalLink, Loader2, Upload, X, CalendarDays, Copy, Globe, Users, UserPlus, Trash2, MessageCircle, Info, Building2, User as UserIcon, CreditCard, Bell, ChevronRight, Settings as SettingsIcon, Check, Lock, Sparkles, ArrowUpRight } from "lucide-react";
+import { Star, ExternalLink, Loader2, Upload, X, CalendarDays, Copy, Globe, Users, UserPlus, Trash2, MessageCircle, Info, Building2, User as UserIcon, CreditCard, Bell, ChevronRight, Settings as SettingsIcon, Check, Lock, Sparkles, ArrowUpRight, Wallet } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { publicUrl, getPublicBaseUrl } from "@/lib/publicUrl";
@@ -63,7 +63,7 @@ const DemoConfig = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("oficinas")
-        .select("id, nome, telefone, plano, trial_expires_at, google_review_url, logo_url, cnpj, endereco, slug, landing_template, landing_ativo, landing_descricao, landing_servicos_exibidos, email_digest_ativo, email_digest")
+        .select("id, nome, telefone, plano, trial_expires_at, google_review_url, logo_url, cnpj, endereco, slug, landing_template, landing_ativo, landing_descricao, landing_servicos_exibidos, email_digest_ativo, email_digest, mp_access_token, mp_public_key")
         .eq("id", oficina_id!)
         .maybeSingle();
       return data;
@@ -104,6 +104,11 @@ const DemoConfig = () => {
   const [digestAtivo, setDigestAtivo] = useState(false);
   const [digestEmail, setDigestEmail] = useState("");
   const [savingDigest, setSavingDigest] = useState(false);
+
+  // ===== Mercado Pago =====
+  const [mpToken, setMpToken] = useState("");
+  const [mpPublicKey, setMpPublicKey] = useState("");
+  const [savingMp, setSavingMp] = useState(false);
 
   const { data: servicosCatalogo } = useQuery({
     queryKey: ["servicos-catalogo-config", oficina_id],
@@ -204,6 +209,8 @@ const DemoConfig = () => {
       setSiteServicos(Array.isArray(arr) ? arr : []);
       setDigestAtivo(!!(oficina as any).email_digest_ativo);
       setDigestEmail((oficina as any).email_digest || "");
+      setMpToken((oficina as any).mp_access_token || "");
+      setMpPublicKey((oficina as any).mp_public_key || "");
     }
   }, [oficina]);
 
@@ -232,6 +239,30 @@ const DemoConfig = () => {
     toast.success(
       novoAtivo ? "Resumo diário ativado!" : "Resumo diário desativado.",
     );
+    qc.invalidateQueries({ queryKey: ["oficina-config"] });
+  }
+
+  async function salvarMp() {
+    if (!oficina_id) return;
+    const token = mpToken.trim();
+    if (token && !token.startsWith("APP_USR-") && !token.startsWith("TEST-")) {
+      toast.error("Access Token inválido. Deve começar com APP_USR- ou TEST-.");
+      return;
+    }
+    setSavingMp(true);
+    const { error } = await supabase
+      .from("oficinas")
+      .update({
+        mp_access_token: token || null,
+        mp_public_key: mpPublicKey.trim() || null,
+      } as any)
+      .eq("id", oficina_id);
+    setSavingMp(false);
+    if (error) {
+      toast.error("Erro ao salvar credenciais.");
+      return;
+    }
+    toast.success(token ? "Mercado Pago conectado!" : "Credenciais removidas.");
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
   }
 
@@ -431,6 +462,7 @@ const DemoConfig = () => {
     { key: "assinatura", label: "Assinatura", icon: CreditCard, desc: "Plano atual e mudanças" },
     { key: "notificacoes", label: "Notificações", icon: Bell, desc: "Resumo diário por e-mail" },
     { key: "google", label: "Avaliação do Google", icon: Star, desc: "Link para reviews públicas" },
+    { key: "pagamentos", label: "Pagamentos online", icon: Wallet, desc: "Conecte o Mercado Pago (PIX e cartão)" },
     { key: "agenda", label: "Agendamento online", icon: CalendarDays, desc: "Janela e limites de agenda" },
     { key: "site", label: "Site da oficina", icon: Globe, desc: "Página pública e templates" },
     ...(isDono ? [{ key: "equipe", label: "Minha equipe", icon: Users, desc: "Operadores e permissões" }] : []),
@@ -843,6 +875,91 @@ const DemoConfig = () => {
         </div>
 
         </div>
+
+        {/* Pagamentos online — Mercado Pago */}
+        <div hidden={section !== "pagamentos"}>
+          <div className="rounded-lg border border-border p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <Wallet className="h-4 w-4 text-primary" />
+              <h3 className="text-sm font-medium text-foreground">Conta Mercado Pago</h3>
+              {mpToken && (
+                <span className="ml-auto rounded-full bg-green-900/30 px-2 py-0.5 text-[11px] font-medium text-green-400">
+                  Conectada
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Conecte sua conta Mercado Pago para receber pagamentos online por PIX ou cartão.
+              Os valores caem direto na sua conta. Pegue suas credenciais em{" "}
+              <a
+                href="https://www.mercadopago.com.br/developers/panel/app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                mercadopago.com.br/developers
+              </a>{" "}
+              → seu app → Credenciais de produção.
+            </p>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                Access Token (privado)
+              </label>
+              <input
+                type="password"
+                value={mpToken}
+                onChange={(e) => setMpToken(e.target.value)}
+                placeholder="APP_USR-..."
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm outline-none focus:border-primary"
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Começa com <code>APP_USR-</code> (produção) ou <code>TEST-</code> (testes).
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                Public Key (opcional)
+              </label>
+              <input
+                value={mpPublicKey}
+                onChange={(e) => setMpPublicKey(e.target.value)}
+                placeholder="APP_USR-..."
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm outline-none focus:border-primary"
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={salvarMp}
+                disabled={savingMp}
+                className="rounded-lg bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-50"
+              >
+                {savingMp ? "Salvando..." : "Salvar"}
+              </button>
+              {mpToken && (
+                <button
+                  onClick={() => {
+                    setMpToken("");
+                    setMpPublicKey("");
+                  }}
+                  className="rounded-lg border border-border bg-background px-4 py-2 text-sm text-muted-foreground hover:text-destructive"
+                >
+                  Desconectar
+                </button>
+              )}
+            </div>
+
+            <div className="rounded-md border border-border bg-muted/30 p-3 text-[11px] text-muted-foreground">
+              <strong className="text-foreground">Como funciona:</strong> na etapa de Pagamento da OS,
+              clique em <em>“Gerar link de pagamento online”</em>. O link pode ser enviado ao cliente
+              por WhatsApp ou e-mail. Quando ele paga, a OS avança automaticamente para Entrega e o
+              valor é registrado no Financeiro.
+            </div>
+          </div>
+        </div>
+
         {/* Agendamento online (Pro) */}
         <div hidden={section !== "agenda"}>
         <div className="rounded-lg border border-border p-5">

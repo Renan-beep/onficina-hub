@@ -1,0 +1,114 @@
+// Webhook do Mercado Pago — confirma pagamento e avança OS para "entrega"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const url = new URL(req.url);
+    const topic =
+      url.searchParams.get("type") ||
+      url.searchParams.get("topic") ||
+      "";
+    const dataId = url.searchParams.get("data.id") || url.searchParams.get("id");
+
+    let bodyJson: any = {};
+    try {
+      bodyJson = await req.json();
+    } catch {
+      /* GET notifications */
+    }
+
+    const paymentId =
+      bodyJson?.data?.id || dataId || bodyJson?.id;
+
+    const eventType = bodyJson?.type || topic;
+
+    if (eventType !== "payment" || !paymentId) {
+      // Outros eventos (merchant_order etc): apenas 200
+      return new Response("ok", { status: 200, headers: corsHeaders });
+    }
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    // Localiza OS pelo external_reference. Como o webhook não traz oficina,
+    // precisamos consultar a API do MP usando o token da oficina dona.
+    // Estratégia: tentar com cada token cadastrado até resolver.
+    const { data: oficinas } = await supabase
+      .from("oficinas")
+      .select("id, mp_access_token")
+      .not("mp_access_token", "is", null);
+
+    let payment: any = null;
+    for (const of of oficinas || []) {
+      const r = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
+        headers: { Authorization: `Bearer ${of.mp_access_token}` },
+      });
+      if (r.ok) {
+        payment = await r.json();
+        break;
+      }
+    }
+
+    if (!payment) {
+      console.error("[mp-webhook] payment not found for id", paymentId);
+      return new Response("ok", { status: 200, headers: corsHeaders });
+    }
+
+    const osId = payment.external_reference;
+    const status = payment.status; // approved, pending, rejected...
+    if (!osId) return new Response("ok", { status: 200, headers: corsHeaders });
+
+    const { data: os } = await supabase
+      .from("ordens_servico")
+      .select("id, oficina_id, stage, valor_total")
+      .eq("id", osId)
+      .maybeSingle();
+    if (!os) return new Response("ok", { status: 200, headers: corsHeaders });
+
+    const updates: Record<string, any> = {
+      mp_payment_id: String(paymentId),
+      mp_payment_status: status,
+    };
+
+    if (status === "approved") {
+      updates.pagamento_forma = "pix_mp";
+      updates.pagamento_confirmado = true;
+      updates.pagamento_confirmado_em = new Date().toISOString();
+      // Avança somente se ainda estava em "pagamento"
+      if (os.stage === "pagamento") {
+        updates.stage = "entrega";
+      }
+    }
+
+    await supabase.from("ordens_servico").update(updates).eq("id", os.id);
+
+    if (status === "approved" && os.stage === "pagamento") {
+      await supabase.from("os_movimentacoes").insert({
+        os_id: os.id,
+        stage_anterior: "pagamento",
+        stage_novo: "entrega",
+        descricao: `Pagamento online confirmado via Mercado Pago (R$ ${Number(os.valor_total).toFixed(2)})`,
+      });
+      await supabase.from("financeiro_lancamentos").insert({
+        oficina_id: os.oficina_id,
+        tipo: "entrada",
+        descricao: `OS #${String(os.id).slice(0, 8).toUpperCase()} — Pagamento online`,
+        valor: Number(os.valor_total),
+      });
+    }
+
+    return new Response("ok", { status: 200, headers: corsHeaders });
+  } catch (err) {
+    console.error("mp-webhook error:", err);
+    return new Response("ok", { status: 200, headers: corsHeaders });
+  }
+});

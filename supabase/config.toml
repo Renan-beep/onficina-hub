@@ -23,3 +23,7 @@ project_id = "yzjliinoeliqlxduhrds"
     verify_jwt = false
   [functions.check-os-limit]
     verify_jwt = false
+  [functions.create-mp-payment]
+    verify_jwt = false
+  [functions.mp-webhook]
+    verify_jwt = false

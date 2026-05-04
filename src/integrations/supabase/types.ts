@@ -753,6 +753,8 @@ export type Database = {
           landing_servicos_exibidos: Json | null
           landing_template: number | null
           logo_url: string | null
+          mp_access_token: string | null
+          mp_public_key: string | null
           nome: string
           onboarding_completed: boolean
           plano: string
@@ -776,6 +778,8 @@ export type Database = {
           landing_servicos_exibidos?: Json | null
           landing_template?: number | null
           logo_url?: string | null
+          mp_access_token?: string | null
+          mp_public_key?: string | null
           nome: string
           onboarding_completed?: boolean
           plano?: string
@@ -799,6 +803,8 @@ export type Database = {
           landing_servicos_exibidos?: Json | null
           landing_template?: number | null
           logo_url?: string | null
+          mp_access_token?: string | null
+          mp_public_key?: string | null
           nome?: string
           onboarding_completed?: boolean
           plano?: string
@@ -934,6 +940,10 @@ export type Database = {
           km_final: number | null
           km_inicial: number | null
           motivo_recusa: string | null
+          mp_payment_id: string | null
+          mp_payment_link: string | null
+          mp_payment_status: string | null
+          mp_preference_id: string | null
           observacoes: string | null
           oficina_id: string
           pagamento_confirmado: boolean | null
@@ -960,6 +970,10 @@ export type Database = {
           km_final?: number | null
           km_inicial?: number | null
           motivo_recusa?: string | null
+          mp_payment_id?: string | null
+          mp_payment_link?: string | null
+          mp_payment_status?: string | null
+          mp_preference_id?: string | null
           observacoes?: string | null
           oficina_id: string
           pagamento_confirmado?: boolean | null
@@ -986,6 +1000,10 @@ export type Database = {
           km_final?: number | null
           km_inicial?: number | null
           motivo_recusa?: string | null
+          mp_payment_id?: string | null
+          mp_payment_link?: string | null
+          mp_payment_status?: string | null
+          mp_preference_id?: string | null
           observacoes?: string | null
           oficina_id?: string
           pagamento_confirmado?: boolean | null

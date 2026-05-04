@@ -100,6 +100,42 @@ const OSSheetContent = ({ os, onClose }: Props) => {
   const [comprovante, setComprovante] = useState<string | null>((os as any).comprovante_pagamento || null);
   const [uploadingComprovante, setUploadingComprovante] = useState(false);
 
+  // Pagamento online (Mercado Pago)
+  const [mpLink, setMpLink] = useState<string | null>((os as any).mp_payment_link || null);
+  const [mpStatus, setMpStatus] = useState<string | null>((os as any).mp_payment_status || null);
+  const [generatingMp, setGeneratingMp] = useState(false);
+
+  async function gerarLinkPagamento() {
+    setGeneratingMp(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-mp-payment", {
+        body: { os_id: os.id },
+      });
+      if (error || (data as any)?.error) {
+        throw new Error((data as any)?.error || error?.message || "Erro ao gerar link");
+      }
+      setMpLink((data as any).link);
+      setMpStatus("pending");
+      toast.success("Link de pagamento gerado!");
+      queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
+    } catch (err: any) {
+      toast.error(err.message || "Erro ao gerar link");
+    } finally {
+      setGeneratingMp(false);
+    }
+  }
+
+  function enviarLinkWhatsapp() {
+    if (!mpLink) return;
+    const tel = (os.clientes?.telefone || "").replace(/\D/g, "");
+    const valor = Number(os.valor_total).toFixed(2);
+    const msg = encodeURIComponent(
+      `Olá ${os.clientes?.nome || ""}! Seu pagamento da OS #${os.id.slice(0, 8).toUpperCase()} está pronto.\n\nValor: R$ ${valor}\nPagamento online (PIX ou cartão):\n${mpLink}`,
+    );
+    const url = tel ? `https://wa.me/55${tel}?text=${msg}` : `https://wa.me/?text=${msg}`;
+    window.open(url, "_blank");
+  }
+
   // Exit photos
   const [fotosSaida, setFotosSaida] = useState<File[]>([]);
   const [fotoSaidaPreviews, setFotoSaidaPreviews] = useState<string[]>([]);
@@ -813,6 +849,77 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                     <option value="cartao">Cartão</option>
                     <option value="boleto">Boleto</option>
                   </select>
+                </div>
+
+                {/* Pagamento online — Mercado Pago */}
+                <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">💳 Pagamento online</p>
+                      <p className="text-[11px] text-muted-foreground">PIX ou cartão via Mercado Pago</p>
+                    </div>
+                    {mpStatus === "approved" && (
+                      <span className="rounded-full bg-green-900/30 px-2 py-0.5 text-[11px] font-medium text-green-400">
+                        Pago
+                      </span>
+                    )}
+                    {mpStatus === "pending" && mpLink && (
+                      <span className="rounded-full bg-yellow-900/30 px-2 py-0.5 text-[11px] font-medium text-yellow-400">
+                        Aguardando pagamento
+                      </span>
+                    )}
+                  </div>
+
+                  {!mpLink ? (
+                    <button
+                      onClick={gerarLinkPagamento}
+                      disabled={generatingMp}
+                      className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:brightness-110 disabled:opacity-50"
+                    >
+                      {generatingMp ? "Gerando..." : "Gerar link de pagamento online"}
+                    </button>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                        <input
+                          readOnly
+                          value={mpLink}
+                          className="flex-1 bg-transparent text-xs text-foreground outline-none"
+                        />
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(mpLink);
+                            toast.success("Link copiado");
+                          }}
+                          className="text-muted-foreground hover:text-primary"
+                          title="Copiar"
+                        >
+                          <Copy className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={enviarLinkWhatsapp}
+                          className="flex items-center justify-center gap-1.5 rounded-lg border border-green-700/40 bg-green-900/20 px-3 py-2 text-xs font-medium text-green-400 hover:bg-green-900/30"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                        </button>
+                        <a
+                          href={`mailto:${os.clientes?.email || ""}?subject=${encodeURIComponent(
+                            `Pagamento OS #${os.id.slice(0, 8).toUpperCase()}`,
+                          )}&body=${encodeURIComponent(
+                            `Olá ${os.clientes?.nome || ""},\n\nSegue o link para pagamento (PIX ou cartão):\n${mpLink}\n\nValor: R$ ${Number(os.valor_total).toFixed(2)}`,
+                          )}`}
+                          className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:border-primary/40"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> E-mail
+                        </a>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        Quando o cliente pagar, a OS avança automaticamente para Entrega.
+                      </p>
+                    </>
+                  )}
                 </div>
 
                 {/* Comprovante de pagamento */}
