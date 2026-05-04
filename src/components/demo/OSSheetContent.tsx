@@ -100,6 +100,42 @@ const OSSheetContent = ({ os, onClose }: Props) => {
   const [comprovante, setComprovante] = useState<string | null>((os as any).comprovante_pagamento || null);
   const [uploadingComprovante, setUploadingComprovante] = useState(false);
 
+  // Pagamento online (Mercado Pago)
+  const [mpLink, setMpLink] = useState<string | null>((os as any).mp_payment_link || null);
+  const [mpStatus, setMpStatus] = useState<string | null>((os as any).mp_payment_status || null);
+  const [generatingMp, setGeneratingMp] = useState(false);
+
+  async function gerarLinkPagamento() {
+    setGeneratingMp(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-mp-payment", {
+        body: { os_id: os.id },
+      });
+      if (error || (data as any)?.error) {
+        throw new Error((data as any)?.error || error?.message || "Erro ao gerar link");
+      }
+      setMpLink((data as any).link);
+      setMpStatus("pending");
+      toast.success("Link de pagamento gerado!");
+      queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
+    } catch (err: any) {
+      toast.error(err.message || "Erro ao gerar link");
+    } finally {
+      setGeneratingMp(false);
+    }
+  }
+
+  function enviarLinkWhatsapp() {
+    if (!mpLink) return;
+    const tel = (os.clientes?.telefone || "").replace(/\D/g, "");
+    const valor = Number(os.valor_total).toFixed(2);
+    const msg = encodeURIComponent(
+      `Olá ${os.clientes?.nome || ""}! Seu pagamento da OS #${os.id.slice(0, 8).toUpperCase()} está pronto.\n\nValor: R$ ${valor}\nPagamento online (PIX ou cartão):\n${mpLink}`,
+    );
+    const url = tel ? `https://wa.me/55${tel}?text=${msg}` : `https://wa.me/?text=${msg}`;
+    window.open(url, "_blank");
+  }
+
   // Exit photos
   const [fotosSaida, setFotosSaida] = useState<File[]>([]);
   const [fotoSaidaPreviews, setFotoSaidaPreviews] = useState<string[]>([]);
