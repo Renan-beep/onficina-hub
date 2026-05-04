@@ -1,1459 +1,1661 @@
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+  FlaskConical, Car, Wrench, ArrowLeft, Plus, Search, MoreVertical,
+  Package, AlertTriangle, TrendingUp, CalendarClock, History, Pencil,
+  Power, ArrowDownCircle, ArrowUpCircle, Settings2, Truck, ShoppingCart,
+  Mail, Phone, Building2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  Sheet, SheetContent, SheetHeader, SheetTitle,
+} from "@/components/ui/sheet";
+import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Package, MoreHorizontal, Plus, Trash2, Phone, Mail,
-  TrendingUp, TrendingDown, Settings2, History, Pencil,
-} from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { format, parseISO, differenceInDays } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
-// ─── Constantes ─────────────────────────────────────────
-const CATEGORIA_PRODUTO_LABELS: Record<string, string> = {
-  tinta_base: "Tinta base",
-  verniz: "Verniz",
-  primer_selador: "Primer / Selador",
-  massa: "Massa",
-  catalisador: "Catalisador",
-  redutor: "Redutor",
-  lixa: "Lixa",
-  material_funilaria: "Material de funilaria",
-  descartavel: "Descartável",
-  peca: "Peça",
-  outro: "Outro",
+// ─────────────────────────── Tipos ───────────────────────────
+type Insumo = {
+  id: string; oficina_id: string; fornecedor_id: string | null;
+  nome: string; codigo: string | null; categoria: string; unidade: string;
+  codigo_cor: string | null; estoque_atual: number; estoque_minimo: number;
+  custo_unitario: number; validade: string | null; lote: string | null;
+  localizacao: string | null; ativo: boolean;
 };
-const CATEGORIAS_PRODUTO = Object.keys(CATEGORIA_PRODUTO_LABELS);
-const CATEGORIAS_COM_COR = ["tinta_base", "verniz"];
-const CATEGORIAS_COM_VALIDADE = ["tinta_base", "verniz", "primer_selador", "catalisador", "redutor"];
-const UNIDADES = ["L", "kg", "un", "m", "caixa", "galao", "frasco"];
-const UNIDADE_LABEL: Record<string, string> = {
-  L: "Litro (L)", kg: "Quilo (kg)", un: "Unidade", m: "Metro (m)",
-  caixa: "Caixa", galao: "Galão", frasco: "Frasco",
-};
-
-const CATEGORIA_FORN_LABELS: Record<string, string> = {
-  tinta: "Tinta", abrasivo: "Abrasivo", quimico: "Químico",
-  funilaria: "Funilaria", descartavel: "Descartável",
-  peca: "Peça", outro: "Outro",
-};
-const CATEGORIAS_FORN = Object.keys(CATEGORIA_FORN_LABELS);
-
-// ─── Tipos ──────────────────────────────────────────────
-type Produto = {
-  id: string; nome: string; codigo: string | null; categoria: string;
-  unidade: string; codigo_cor: string | null;
+type Peca = {
+  id: string; oficina_id: string; fornecedor_id: string | null;
+  nome: string; codigo: string | null; codigo_fabricante: string | null;
+  categoria: string; unidade: string; marca: string | null; modelo_compativel: string | null;
   estoque_atual: number; estoque_minimo: number; custo_unitario: number;
-  validade: string | null; lote: string | null; localizacao: string | null;
-  fornecedor_id: string | null; ativo: boolean;
+  preco_venda: number; localizacao: string | null; ativo: boolean;
+};
+type Equip = {
+  id: string; oficina_id: string; fornecedor_id: string | null;
+  nome: string; codigo_patrimonio: string | null; categoria: string;
+  marca: string | null; modelo: string | null; numero_serie: string | null;
+  estado: string; data_aquisicao: string | null; valor_aquisicao: number;
+  proxima_manutencao: string | null; localizacao: string | null;
+  observacoes: string | null; ativo: boolean;
 };
 type Fornecedor = {
-  id: string; nome: string; cnpj: string | null; telefone: string | null;
-  email: string | null; categoria: string | null; observacoes: string | null;
-  ativo: boolean;
-};
-type Movimentacao = {
-  id: string; produto_id: string; tipo: "entrada" | "saida" | "ajuste" | "perda";
-  quantidade: number; custo_unitario: number; motivo: string | null;
-  created_at: string;
-};
-type Pedido = {
-  id: string; numero: number; fornecedor_id: string | null; status: string;
-  itens: any[]; valor_total: number; data_pedido: string;
-  data_recebimento: string | null; observacoes: string | null; created_at: string;
+  id: string; oficina_id: string; nome: string; cnpj: string | null;
+  telefone: string | null; email: string | null; tipo: string;
+  observacoes: string | null; ativo: boolean;
 };
 
-// ─── Helpers ────────────────────────────────────────────
-const fmtBRL = (v: number) =>
-  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const fmtDate = (s: string | null) => {
-  if (!s) return "—";
-  const d = new Date(s.length === 10 ? s + "T00:00:00" : s);
-  return d.toLocaleDateString("pt-BR");
+const INSUMO_CATS: Record<string, string> = {
+  tinta_base: "Tinta Base", verniz: "Verniz", primer_selador: "Primer / Selador",
+  massa: "Massa", catalisador: "Catalisador", redutor: "Redutor",
+  lixa: "Lixa", descartavel: "Descartável", outro_insumo: "Outro",
 };
-const fmtDateTime = (s: string) =>
-  new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const PECA_CATS: Record<string, string> = {
+  lataria: "Lataria", para_choque: "Para-choque", farol_lanterna: "Farol / Lanterna",
+  vidro: "Vidro", retrovisor: "Retrovisor", friso_moldura: "Friso / Moldura",
+  motor_mecanica: "Motor / Mecânica", outro_peca: "Outro",
+};
+const EQUIP_CATS: Record<string, string> = {
+  pistola_pintura: "Pistola de Pintura", politriz: "Politriz", lixadeira: "Lixadeira",
+  compressor: "Compressor", maca_funilaria: "Maca de Funilaria", solda: "Solda",
+  ferramenta_manual: "Ferramenta Manual", equipamento_medicao: "Equipamento de Medição",
+  outro_equipamento: "Outro",
+};
+const UNIDADES = ["L","kg","un","m","caixa","galao","frasco","rolo"];
+const COM_VALIDADE = ["tinta_base","verniz","primer_selador","catalisador","redutor"];
+const COM_COR = ["tinta_base","verniz"];
 
-// ─────────────────────────────────────────────────────────
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+// ─────────────────────────── Componente principal ───────────────────────────
+type ActiveType = null | "insumos" | "pecas" | "equipamentos" | "fornecedores" | "pedidos";
+
 const DemoEstoque = () => {
   const { oficina_id } = useAuth();
-  const [tab, setTab] = useState("estoque");
+  const [activeType, setActiveType] = useState<ActiveType>(null);
+  const [criticosInsumos, setCriticosInsumos] = useState(0);
+  const [criticosPecas, setCriticosPecas] = useState(0);
+  const [manutAtrasadas, setManutAtrasadas] = useState(0);
 
-  const [produtos, setProdutos] = useState<Produto[]>([]);
-  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
-  const [movs, setMovs] = useState<Movimentacao[]>([]);
-  const [pedidos, setPedidos] = useState<Pedido[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const reload = async () => {
+  const fetchBadges = async () => {
     if (!oficina_id) return;
-    const [p, f, m, pc] = await Promise.all([
-      supabase.from("produtos_estoque").select("*").eq("oficina_id", oficina_id).order("nome"),
-      supabase.from("fornecedores").select("*").eq("oficina_id", oficina_id).order("nome"),
-      supabase.from("movimentacoes_estoque").select("*").eq("oficina_id", oficina_id).order("created_at", { ascending: false }),
-      supabase.from("pedidos_compra").select("*").eq("oficina_id", oficina_id).order("created_at", { ascending: false }),
+    const today = new Date().toISOString().slice(0, 10);
+    const [i, p, e] = await Promise.all([
+      supabase.from("estoque_insumos").select("estoque_atual,estoque_minimo")
+        .eq("oficina_id", oficina_id).eq("ativo", true),
+      supabase.from("estoque_pecas").select("estoque_atual,estoque_minimo")
+        .eq("oficina_id", oficina_id).eq("ativo", true),
+      supabase.from("estoque_equipamentos").select("proxima_manutencao,estado")
+        .eq("oficina_id", oficina_id).eq("ativo", true),
     ]);
-    setProdutos((p.data as any) || []);
-    setFornecedores((f.data as any) || []);
-    setMovs((m.data as any) || []);
-    setPedidos((pc.data as any) || []);
-    setLoading(false);
+    setCriticosInsumos((i.data || []).filter((x: any) => Number(x.estoque_atual) <= Number(x.estoque_minimo)).length);
+    setCriticosPecas((p.data || []).filter((x: any) => Number(x.estoque_atual) <= Number(x.estoque_minimo)).length);
+    setManutAtrasadas((e.data || []).filter((x: any) =>
+      x.proxima_manutencao && x.proxima_manutencao < today && x.estado !== "inativo").length);
   };
 
-  useEffect(() => { reload(); /* eslint-disable-next-line */ }, [oficina_id]);
+  useEffect(() => { fetchBadges(); }, [oficina_id]);
+
+  if (activeType === "insumos") return <SubInsumos onBack={() => { setActiveType(null); fetchBadges(); }} />;
+  if (activeType === "pecas") return <SubPecas onBack={() => { setActiveType(null); fetchBadges(); }} />;
+  if (activeType === "equipamentos") return <SubEquipamentos onBack={() => { setActiveType(null); fetchBadges(); }} />;
+  if (activeType === "fornecedores") return <SubFornecedores onBack={() => setActiveType(null)} />;
+  if (activeType === "pedidos") return <SubPedidos onBack={() => setActiveType(null)} />;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Controle de Estoque</h1>
+        <p className="text-sm text-muted-foreground">Selecione o tipo de estoque que deseja gerenciar.</p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        <TipoCard
+          icon={FlaskConical} colorBg="bg-[#E85500]" colorRing="ring-[#E85500]/30"
+          title="Insumos de Produção"
+          desc="Tintas, vernizes, lixas, primers, catalisadores e tudo que é consumido nos serviços."
+          badge={criticosInsumos > 0 ? `${criticosInsumos} crítico${criticosInsumos > 1 ? "s" : ""}` : null}
+          badgeColor="bg-amber-500/20 text-amber-300"
+          onClick={() => setActiveType("insumos")}
+        />
+        <TipoCard
+          icon={Car} colorBg="bg-[#185FA5]" colorRing="ring-[#185FA5]/30"
+          title="Peças para Revenda"
+          desc="Para-choques, lataria, faróis e peças que você instala e cobra do cliente."
+          badge={criticosPecas > 0 ? `${criticosPecas} crítico${criticosPecas > 1 ? "s" : ""}` : null}
+          badgeColor="bg-amber-500/20 text-amber-300"
+          onClick={() => setActiveType("pecas")}
+        />
+        <TipoCard
+          icon={Wrench} colorBg="bg-[#3C3489]" colorRing="ring-[#3C3489]/30"
+          title="Equipamentos e Ferramentas"
+          desc="Pistolas, politrizes, compressores e patrimônio da oficina. Controle de manutenção."
+          badge={manutAtrasadas > 0 ? `${manutAtrasadas} manutenção atrasada` : null}
+          badgeColor="bg-red-500/20 text-red-300"
+          onClick={() => setActiveType("equipamentos")}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3 pt-2">
+        <Button variant="outline" size="sm" onClick={() => setActiveType("fornecedores")}>
+          <Truck className="mr-2 h-4 w-4" /> Fornecedores
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setActiveType("pedidos")}>
+          <ShoppingCart className="mr-2 h-4 w-4" /> Pedidos de Compra
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+const TipoCard = ({ icon: Icon, colorBg, colorRing, title, desc, badge, badgeColor, onClick }: any) => (
+  <button
+    type="button" onClick={onClick}
+    className={`group flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-6 text-left transition-all hover:scale-[1.02] hover:ring-2 ${colorRing}`}
+  >
+    <div className={`flex h-14 w-14 items-center justify-center rounded-xl ${colorBg} text-white shadow-lg`}>
+      <Icon className="h-7 w-7" />
+    </div>
+    <div className="space-y-1">
+      <h3 className="text-lg font-bold">{title}</h3>
+      <p className="text-sm text-muted-foreground">{desc}</p>
+    </div>
+    {badge && (
+      <span className={`mt-1 inline-flex items-center rounded-full px-2 py-1 text-xs font-bold ${badgeColor}`}>
+        <AlertTriangle className="mr-1 h-3 w-3" /> {badge}
+      </span>
+    )}
+  </button>
+);
+
+// ─────────────────────────── KPI Card ───────────────────────────
+const KpiCard = ({ icon: Icon, label, value, color = "text-foreground" }: any) => (
+  <Card>
+    <CardContent className="flex items-center justify-between p-4">
+      <div>
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className={`text-2xl font-bold ${color}`}>{value}</p>
+      </div>
+      <Icon className="h-8 w-8 text-muted-foreground/40" />
+    </CardContent>
+  </Card>
+);
+
+// ═══════════════════════════════════════════════════════════════
+// SUB-MÓDULO: INSUMOS
+// ═══════════════════════════════════════════════════════════════
+const SubInsumos = ({ onBack }: { onBack: () => void }) => {
+  const { oficina_id } = useAuth();
+  const [items, setItems] = useState<Insumo[]>([]);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [search, setSearch] = useState("");
+  const [catFiltro, setCatFiltro] = useState<string>("__all__");
+  const [soCriticos, setSoCriticos] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  // Dialogs
+  const [novoOpen, setNovoOpen] = useState(false);
+  const [editItem, setEditItem] = useState<Insumo | null>(null);
+  const [movItem, setMovItem] = useState<{ item: Insumo; tipo: "entrada" | "saida" | "ajuste" } | null>(null);
+  const [histItem, setHistItem] = useState<Insumo | null>(null);
+  const [delItem, setDelItem] = useState<Insumo | null>(null);
+
+  const fetchAll = async () => {
+    if (!oficina_id) return;
+    setLoading(true);
+    const [i, f] = await Promise.all([
+      supabase.from("estoque_insumos").select("*").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+      supabase.from("fornecedores").select("*").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+    ]);
+    setItems((i.data as Insumo[]) || []);
+    setFornecedores((f.data as Fornecedor[]) || []);
+    setLoading(false);
+  };
+  useEffect(() => { fetchAll(); }, [oficina_id]);
+
+  const filtered = useMemo(() => {
+    const t = new Date().toISOString().slice(0, 10);
+    return items.filter((x) => {
+      if (search && !x.nome.toLowerCase().includes(search.toLowerCase()) &&
+          !(x.codigo || "").toLowerCase().includes(search.toLowerCase())) return false;
+      if (catFiltro !== "__all__" && x.categoria !== catFiltro) return false;
+      if (soCriticos && Number(x.estoque_atual) > Number(x.estoque_minimo)) return false;
+      return true;
+    }).map((x) => ({ ...x, _hoje: t }));
+  }, [items, search, catFiltro, soCriticos]);
+
+  const today = new Date();
+  const in30 = new Date(); in30.setDate(in30.getDate() + 30);
+  const todayIso = today.toISOString().slice(0, 10);
+  const in30Iso = in30.toISOString().slice(0, 10);
+
+  const kpiCriticos = items.filter((x) => Number(x.estoque_atual) <= Number(x.estoque_minimo)).length;
+  const kpiValor = items.reduce((s, x) => s + Number(x.estoque_atual) * Number(x.custo_unitario), 0);
+  const kpiVencendo = items.filter((x) => x.validade && x.validade >= todayIso && x.validade <= in30Iso).length;
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Estoque</h1>
-          <p className="text-sm text-muted-foreground">
-            Controle de produtos, fornecedores, movimentações e pedidos de compra.
-          </p>
-        </div>
-      </div>
-
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
-          <TabsTrigger value="estoque">Estoque</TabsTrigger>
-          <TabsTrigger value="fornecedores">Fornecedores</TabsTrigger>
-          <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
-          <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="estoque" className="mt-4">
-          <AbaEstoque produtos={produtos} fornecedores={fornecedores} movs={movs}
-            loading={loading} oficinaId={oficina_id || ""} reload={reload} />
-        </TabsContent>
-        <TabsContent value="fornecedores" className="mt-4">
-          <AbaFornecedores fornecedores={fornecedores} produtos={produtos} pedidos={pedidos}
-            oficinaId={oficina_id || ""} reload={reload} />
-        </TabsContent>
-        <TabsContent value="movimentacoes" className="mt-4">
-          <AbaMovimentacoes movs={movs} produtos={produtos} />
-        </TabsContent>
-        <TabsContent value="pedidos" className="mt-4">
-          <AbaPedidos pedidos={pedidos} fornecedores={fornecedores} produtos={produtos}
-            oficinaId={oficina_id || ""} reload={reload} />
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-};
-
-// ═══════════════════════════════════════════════════════════
-// ABA 1 — ESTOQUE
-// ═══════════════════════════════════════════════════════════
-const AbaEstoque = ({
-  produtos, fornecedores, movs, loading, oficinaId, reload,
-}: {
-  produtos: Produto[]; fornecedores: Fornecedor[]; movs: Movimentacao[];
-  loading: boolean; oficinaId: string; reload: () => Promise<void>;
-}) => {
-  const [busca, setBusca] = useState("");
-  const [catFiltro, setCatFiltro] = useState<string>("todas");
-  const [soCriticos, setSoCriticos] = useState(false);
-
-  const ativos = produtos.filter((p) => p.ativo);
-
-  const itensCriticos = ativos.filter((p) => Number(p.estoque_atual) <= Number(p.estoque_minimo)).length;
-  const valorTotal = ativos.reduce((acc, p) => acc + Number(p.estoque_atual) * Number(p.custo_unitario), 0);
-  const vencendo = ativos.filter((p) => {
-    if (!p.validade) return false;
-    const v = new Date(p.validade + "T00:00:00").getTime();
-    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-    const limite = hoje.getTime() + 30 * 86400000;
-    return v >= hoje.getTime() && v <= limite;
-  }).length;
-
-  const filtrados = useMemo(() => {
-    return ativos.filter((p) => {
-      if (catFiltro !== "todas" && p.categoria !== catFiltro) return false;
-      if (soCriticos && Number(p.estoque_atual) > Number(p.estoque_minimo)) return false;
-      if (busca) {
-        const q = busca.toLowerCase();
-        if (!p.nome.toLowerCase().includes(q) && !(p.codigo || "").toLowerCase().includes(q)) return false;
-      }
-      return true;
-    });
-  }, [ativos, busca, catFiltro, soCriticos]);
-
-  const [novoOpen, setNovoOpen] = useState(false);
-  const [editProd, setEditProd] = useState<Produto | null>(null);
-  const [movProd, setMovProd] = useState<{ p: Produto; tipo: "entrada" | "saida" | "ajuste" } | null>(null);
-  const [histProd, setHistProd] = useState<Produto | null>(null);
-  const [desativarProd, setDesativarProd] = useState<Produto | null>(null);
-
-  const desativar = async () => {
-    if (!desativarProd) return;
-    const { error } = await supabase.from("produtos_estoque").update({ ativo: false }).eq("id", desativarProd.id);
-    if (error) toast.error(error.message); else { toast.success("Produto desativado"); await reload(); }
-    setDesativarProd(null);
-  };
-
-  const fornecedorNome = (id: string | null) =>
-    fornecedores.find((f) => f.id === id)?.nome || "—";
-
-  const statusBadge = (p: Produto) => {
-    const at = Number(p.estoque_atual), mi = Number(p.estoque_minimo);
-    if (at === 0) return <Badge variant="destructive">Zerado</Badge>;
-    if (at <= mi) return <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/40">Crítico</Badge>;
-    return <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/40">OK</Badge>;
-  };
-
-  const validadeBadge = (p: Produto) => {
-    if (!p.validade) return null;
-    const v = new Date(p.validade + "T00:00:00").getTime();
-    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-    if (v < hoje.getTime()) return <Badge variant="destructive" className="ml-1">Vencido</Badge>;
-    if (v <= hoje.getTime() + 30 * 86400000)
-      return <Badge className="ml-1 bg-amber-500/20 text-amber-300 border-amber-500/40">Vence em breve</Badge>;
-    return null;
-  };
-
-  if (loading) return <div className="text-center text-muted-foreground py-8">Carregando…</div>;
-
-  if (ativos.length === 0) {
-    return (
-      <div className="rounded-xl border border-border bg-card p-12 text-center">
-        <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-        <p className="mt-3 text-foreground font-medium">
-          Cadastre seus produtos para começar o controle de estoque.
-        </p>
-        <Button className="mt-4" onClick={() => setNovoOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> Primeiro produto
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
         </Button>
-        {novoOpen && (
-          <ProdutoFormDialog open={novoOpen} onOpenChange={setNovoOpen}
-            fornecedores={fornecedores} oficinaId={oficinaId} onSaved={reload} />
-        )}
+        <Button size="sm" onClick={() => setNovoOpen(true)}>
+          <Plus className="mr-2 h-4 w-4" /> Novo insumo
+        </Button>
       </div>
-    );
-  }
 
-  return (
-    <div className="space-y-4">
-      {/* KPIs */}
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <FlaskConical className="h-6 w-6 text-[#E85500]" /> Insumos de Produção
+        </h1>
+        <p className="text-sm text-muted-foreground">Tintas, vernizes, lixas, primers e descartáveis.</p>
+      </div>
+
       <div className="grid gap-3 md:grid-cols-3">
-        <KPI label="Itens críticos" value={String(itensCriticos)} alert={itensCriticos > 0} />
-        <KPI label="Valor em estoque" value={fmtBRL(valorTotal)} />
-        <KPI label="Vencendo em 30 dias" value={String(vencendo)} alert={vencendo > 0} />
+        <KpiCard icon={AlertTriangle} label="Itens críticos" value={kpiCriticos} color={kpiCriticos > 0 ? "text-amber-400" : ""} />
+        <KpiCard icon={Package} label="Valor em estoque" value={brl(kpiValor)} />
+        <KpiCard icon={CalendarClock} label="Vencendo em 30 dias" value={kpiVencendo} color={kpiVencendo > 0 ? "text-amber-400" : ""} />
       </div>
 
-      {/* Filtros */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Input className="max-w-xs" placeholder="Buscar por nome ou código…"
-          value={busca} onChange={(e) => setBusca(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Buscar por nome ou código..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
         <Select value={catFiltro} onValueChange={setCatFiltro}>
-          <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[180px]"><SelectValue placeholder="Categoria" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="todas">Todas categorias</SelectItem>
-            {CATEGORIAS_PRODUTO.map((c) => (
-              <SelectItem key={c} value={c}>{CATEGORIA_PRODUTO_LABELS[c]}</SelectItem>
-            ))}
+            <SelectItem value="__all__">Todas categorias</SelectItem>
+            {Object.entries(INSUMO_CATS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
-        <div className="flex items-center gap-2 ml-auto">
-          <div className="flex items-center gap-2 mr-2">
-            <Switch id="so-criticos" checked={soCriticos} onCheckedChange={setSoCriticos} />
-            <Label htmlFor="so-criticos" className="text-sm">Só críticos</Label>
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={soCriticos} onCheckedChange={setSoCriticos} /> Só críticos
+        </label>
+      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="p-3">Nome</th>
+                  <th className="p-3">Categoria</th>
+                  <th className="p-3">Un.</th>
+                  <th className="p-3 text-right">Estoque</th>
+                  <th className="p-3 text-right">Mín.</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right">Custo un.</th>
+                  <th className="p-3">Fornecedor</th>
+                  <th className="p-3"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {loading && <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">Carregando...</td></tr>}
+                {!loading && filtered.length === 0 && (
+                  <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">Nenhum insumo encontrado.</td></tr>
+                )}
+                {filtered.map((x) => {
+                  const ea = Number(x.estoque_atual), em = Number(x.estoque_minimo);
+                  const venc = x.validade && x.validade < todayIso;
+                  const vencSoon = x.validade && !venc && x.validade <= in30Iso;
+                  const fornec = fornecedores.find((f) => f.id === x.fornecedor_id);
+                  return (
+                    <tr key={x.id} className="hover:bg-muted/30">
+                      <td className="p-3 font-medium">
+                        {x.nome}
+                        {x.codigo && <div className="text-xs text-muted-foreground">{x.codigo}</div>}
+                      </td>
+                      <td className="p-3 text-muted-foreground">{INSUMO_CATS[x.categoria] || x.categoria}</td>
+                      <td className="p-3 text-muted-foreground">{x.unidade}</td>
+                      <td className="p-3 text-right font-mono">{ea}</td>
+                      <td className="p-3 text-right font-mono text-muted-foreground">{em}</td>
+                      <td className="p-3">
+                        <div className="flex flex-wrap gap-1">
+                          {ea === 0 ? <Badge variant="destructive">Zerado</Badge>
+                            : ea <= em ? <Badge className="bg-amber-500 text-amber-50 hover:bg-amber-500">Crítico</Badge>
+                              : <Badge className="bg-green-600 text-green-50 hover:bg-green-600">OK</Badge>}
+                          {venc && <Badge variant="destructive">Vencido</Badge>}
+                          {vencSoon && <Badge className="bg-amber-500 text-amber-50 hover:bg-amber-500">Vence em breve</Badge>}
+                        </div>
+                      </td>
+                      <td className="p-3 text-right font-mono">{brl(Number(x.custo_unitario))}</td>
+                      <td className="p-3 text-muted-foreground">{fornec?.nome || "—"}</td>
+                      <td className="p-3 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setMovItem({ item: x, tipo: "entrada" })}>
+                              <ArrowDownCircle className="mr-2 h-4 w-4 text-green-500" /> Registrar entrada
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setMovItem({ item: x, tipo: "saida" })}>
+                              <ArrowUpCircle className="mr-2 h-4 w-4 text-amber-500" /> Registrar saída
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setMovItem({ item: x, tipo: "ajuste" })}>
+                              <Settings2 className="mr-2 h-4 w-4" /> Ajuste de inventário
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setHistItem(x)}>
+                              <History className="mr-2 h-4 w-4" /> Ver histórico
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setEditItem(x)}>
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setDelItem(x)} className="text-destructive">
+                              <Power className="mr-2 h-4 w-4" /> Desativar
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          <Button onClick={() => setNovoOpen(true)}>
-            <Plus className="h-4 w-4 mr-1" /> Novo produto
-          </Button>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* Tabela */}
-      <div className="rounded-xl border border-border bg-card overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead>Categoria</TableHead>
-              <TableHead>Unid.</TableHead>
-              <TableHead className="text-right">Estoque</TableHead>
-              <TableHead className="text-right">Mínimo</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Custo unit.</TableHead>
-              <TableHead>Fornecedor</TableHead>
-              <TableHead className="w-[40px]"></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtrados.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell className="font-medium">
-                  {p.nome}
-                  {p.codigo && <span className="text-xs text-muted-foreground ml-1">({p.codigo})</span>}
-                  {p.codigo_cor && <span className="text-xs text-muted-foreground ml-1">cor: {p.codigo_cor}</span>}
-                </TableCell>
-                <TableCell className="text-sm">{CATEGORIA_PRODUTO_LABELS[p.categoria] || p.categoria}</TableCell>
-                <TableCell className="text-sm">{p.unidade}</TableCell>
-                <TableCell className="text-right">{Number(p.estoque_atual)}</TableCell>
-                <TableCell className="text-right text-muted-foreground">{Number(p.estoque_minimo)}</TableCell>
-                <TableCell>{statusBadge(p)}{validadeBadge(p)}</TableCell>
-                <TableCell className="text-right">{fmtBRL(Number(p.custo_unitario))}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{fornecedorNome(p.fornecedor_id)}</TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setMovProd({ p, tipo: "entrada" })}>
-                        <TrendingUp className="h-4 w-4 mr-2" /> Registrar entrada
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setMovProd({ p, tipo: "saida" })}>
-                        <TrendingDown className="h-4 w-4 mr-2" /> Registrar saída
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setMovProd({ p, tipo: "ajuste" })}>
-                        <Settings2 className="h-4 w-4 mr-2" /> Ajuste de inventário
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setHistProd(p)}>
-                        <History className="h-4 w-4 mr-2" /> Ver histórico
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setEditProd(p)}>
-                        <Pencil className="h-4 w-4 mr-2" /> Editar produto
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive" onClick={() => setDesativarProd(p)}>
-                        <Trash2 className="h-4 w-4 mr-2" /> Desativar
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-            {filtrados.length === 0 && (
-              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">
-                Nenhum produto encontrado.
-              </TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {novoOpen && (
-        <ProdutoFormDialog open={novoOpen} onOpenChange={setNovoOpen}
-          fornecedores={fornecedores} oficinaId={oficinaId} onSaved={reload} />
+      {(novoOpen || editItem) && (
+        <InsumoFormDialog
+          open={true} onOpenChange={(o) => { if (!o) { setNovoOpen(false); setEditItem(null); } }}
+          item={editItem} fornecedores={fornecedores}
+          onSaved={() => { setNovoOpen(false); setEditItem(null); fetchAll(); }}
+        />
       )}
-      {editProd && (
-        <ProdutoFormDialog open onOpenChange={(o) => !o && setEditProd(null)}
-          fornecedores={fornecedores} oficinaId={oficinaId} onSaved={reload} produto={editProd} />
+      {movItem && (
+        <MovimentacaoDialog
+          tipoEstoque="insumo" item={movItem.item} tipo={movItem.tipo}
+          open={true} onOpenChange={() => setMovItem(null)}
+          onDone={() => { setMovItem(null); fetchAll(); }}
+        />
       )}
-      {movProd && (
-        <MovimentacaoDialog produto={movProd.p} tipo={movProd.tipo}
-          oficinaId={oficinaId} onClose={() => setMovProd(null)} onSaved={reload} />
+      {histItem && (
+        <HistoricoSheet
+          tipoEstoque="insumo" produto={histItem}
+          open={true} onOpenChange={() => setHistItem(null)}
+        />
       )}
-      {histProd && (
-        <HistoricoSheet produto={histProd} movs={movs.filter((m) => m.produto_id === histProd.id)}
-          onClose={() => setHistProd(null)} />
+      {delItem && (
+        <ConfirmDesativar
+          nome={delItem.nome} open={true} onOpenChange={() => setDelItem(null)}
+          onConfirm={async () => {
+            await supabase.from("estoque_insumos").update({ ativo: false }).eq("id", delItem.id);
+            toast.success("Insumo desativado");
+            setDelItem(null); fetchAll();
+          }}
+        />
       )}
-      <AlertDialog open={!!desativarProd} onOpenChange={(o) => !o && setDesativarProd(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Desativar produto?</AlertDialogTitle>
-            <AlertDialogDescription>
-              "{desativarProd?.nome}" será ocultado da listagem. O histórico de movimentações é preservado.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={desativar}>Desativar</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 };
 
-const KPI = ({ label, value, alert }: { label: string; value: string; alert?: boolean }) => (
-  <div className="rounded-xl border border-border bg-card p-4">
-    <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-    <div className={`mt-2 text-2xl font-bold ${alert ? "text-destructive" : "text-foreground"}`}>{value}</div>
-  </div>
-);
-
-// ─── Form de produto ────────────────────────────────────
-const ProdutoFormDialog = ({
-  open, onOpenChange, fornecedores, oficinaId, onSaved, produto,
-}: {
-  open: boolean; onOpenChange: (o: boolean) => void;
-  fornecedores: Fornecedor[]; oficinaId: string;
-  onSaved: () => Promise<void>; produto?: Produto;
-}) => {
-  const [form, setForm] = useState({
-    nome: produto?.nome || "",
-    categoria: produto?.categoria || "",
-    unidade: produto?.unidade || "",
-    fornecedor_id: produto?.fornecedor_id || "",
-    codigo: produto?.codigo || "",
-    codigo_cor: produto?.codigo_cor || "",
-    estoque_atual: produto ? String(produto.estoque_atual) : "0",
-    estoque_minimo: produto ? String(produto.estoque_minimo) : "0",
-    custo_unitario: produto ? String(produto.custo_unitario) : "0",
-    validade: produto?.validade || "",
-    lote: produto?.lote || "",
-    localizacao: produto?.localizacao || "",
+// ─── Form Insumo ───
+const InsumoFormDialog = ({ open, onOpenChange, item, fornecedores, onSaved }: any) => {
+  const { oficina_id } = useAuth();
+  const [f, setF] = useState<any>(item || {
+    nome: "", categoria: "tinta_base", unidade: "L", codigo: "", codigo_cor: "",
+    estoque_atual: 0, estoque_minimo: 0, custo_unitario: 0, validade: "", lote: "",
+    localizacao: "", fornecedor_id: null,
   });
   const [saving, setSaving] = useState(false);
+  const showCor = COM_COR.includes(f.categoria);
+  const showVal = COM_VALIDADE.includes(f.categoria);
 
-  const showCor = CATEGORIAS_COM_COR.includes(form.categoria);
-  const showValidade = CATEGORIAS_COM_VALIDADE.includes(form.categoria);
-
-  const submit = async () => {
-    if (!form.nome.trim() || !form.categoria || !form.unidade) {
-      toast.error("Preencha nome, categoria e unidade"); return;
-    }
+  const save = async () => {
+    if (!f.nome.trim()) return toast.error("Nome obrigatório");
     setSaving(true);
-    const payload: any = {
-      oficina_id: oficinaId,
-      nome: form.nome.trim(),
-      categoria: form.categoria,
-      unidade: form.unidade,
-      fornecedor_id: form.fornecedor_id || null,
-      codigo: form.codigo || null,
-      codigo_cor: showCor ? (form.codigo_cor || null) : null,
-      estoque_minimo: Number(form.estoque_minimo) || 0,
-      custo_unitario: Number(form.custo_unitario) || 0,
-      validade: showValidade && form.validade ? form.validade : null,
-      lote: form.lote || null,
-      localizacao: form.localizacao || null,
+    const payload = {
+      nome: f.nome.trim(), categoria: f.categoria, unidade: f.unidade,
+      codigo: f.codigo || null, codigo_cor: showCor ? (f.codigo_cor || null) : null,
+      estoque_atual: Number(f.estoque_atual) || 0,
+      estoque_minimo: Number(f.estoque_minimo) || 0,
+      custo_unitario: Number(f.custo_unitario) || 0,
+      validade: showVal && f.validade ? f.validade : null,
+      lote: f.lote || null, localizacao: f.localizacao || null,
+      fornecedor_id: f.fornecedor_id || null,
     };
-    if (!produto) payload.estoque_atual = Number(form.estoque_atual) || 0;
-
-    const { error } = produto
-      ? await supabase.from("produtos_estoque").update(payload).eq("id", produto.id)
-      : await supabase.from("produtos_estoque").insert(payload);
-
+    const { error } = item
+      ? await supabase.from("estoque_insumos").update(payload).eq("id", item.id)
+      : await supabase.from("estoque_insumos").insert({ ...payload, oficina_id: oficina_id! });
     setSaving(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success(produto ? "Produto atualizado" : "Produto cadastrado");
-    onOpenChange(false);
-    await onSaved();
+    if (error) return toast.error(error.message);
+    toast.success(item ? "Insumo atualizado" : "Insumo criado");
+    onSaved();
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{produto ? "Editar produto" : "Novo produto"}</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <Label>Nome *</Label>
-            <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
-          </div>
+        <DialogHeader><DialogTitle>{item ? "Editar insumo" : "Novo insumo"}</DialogTitle></DialogHeader>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="md:col-span-2"><Label>Nome *</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></div>
           <div>
             <Label>Categoria *</Label>
-            <Select value={form.categoria} onValueChange={(v) => setForm({ ...form, categoria: v })}>
-              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-              <SelectContent>
-                {CATEGORIAS_PRODUTO.map((c) => (
-                  <SelectItem key={c} value={c}>{CATEGORIA_PRODUTO_LABELS[c]}</SelectItem>
-                ))}
-              </SelectContent>
+            <Select value={f.categoria} onValueChange={(v) => setF({ ...f, categoria: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(INSUMO_CATS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div>
             <Label>Unidade *</Label>
-            <Select value={form.unidade} onValueChange={(v) => setForm({ ...form, unidade: v })}>
-              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+            <Select value={f.unidade} onValueChange={(v) => setF({ ...f, unidade: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{UNIDADES.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div><Label>Código</Label><Input value={f.codigo || ""} onChange={(e) => setF({ ...f, codigo: e.target.value })} /></div>
+          <div>
+            <Label>Fornecedor</Label>
+            <Select value={f.fornecedor_id || "__none__"} onValueChange={(v) => setF({ ...f, fornecedor_id: v === "__none__" ? null : v })}>
+              <SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger>
               <SelectContent>
-                {UNIDADES.map((u) => (
-                  <SelectItem key={u} value={u}>{UNIDADE_LABEL[u]}</SelectItem>
-                ))}
+                <SelectItem value="__none__">Nenhum</SelectItem>
+                {fornecedores.map((x: Fornecedor) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}
               </SelectContent>
+            </Select>
+          </div>
+          {showCor && (
+            <div><Label>Código de cor</Label><Input value={f.codigo_cor || ""} onChange={(e) => setF({ ...f, codigo_cor: e.target.value })} /></div>
+          )}
+          <div><Label>Estoque inicial</Label><Input type="number" step="0.01" value={f.estoque_atual} onChange={(e) => setF({ ...f, estoque_atual: e.target.value })} /></div>
+          <div><Label>Estoque mínimo</Label><Input type="number" step="0.01" value={f.estoque_minimo} onChange={(e) => setF({ ...f, estoque_minimo: e.target.value })} /></div>
+          <div><Label>Custo unitário (R$)</Label><Input type="number" step="0.01" value={f.custo_unitario} onChange={(e) => setF({ ...f, custo_unitario: e.target.value })} /></div>
+          {showVal && (
+            <div><Label>Validade</Label><Input type="date" value={f.validade || ""} onChange={(e) => setF({ ...f, validade: e.target.value })} /></div>
+          )}
+          <div><Label>Lote</Label><Input value={f.lote || ""} onChange={(e) => setF({ ...f, lote: e.target.value })} /></div>
+          <div><Label>Localização</Label><Input value={f.localizacao || ""} onChange={(e) => setF({ ...f, localizacao: e.target.value })} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// SUB-MÓDULO: PEÇAS
+// ═══════════════════════════════════════════════════════════════
+const SubPecas = ({ onBack }: { onBack: () => void }) => {
+  const { oficina_id } = useAuth();
+  const [items, setItems] = useState<Peca[]>([]);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [search, setSearch] = useState("");
+  const [catFiltro, setCatFiltro] = useState("__all__");
+  const [soCriticos, setSoCriticos] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [novoOpen, setNovoOpen] = useState(false);
+  const [editItem, setEditItem] = useState<Peca | null>(null);
+  const [movItem, setMovItem] = useState<{ item: Peca; tipo: "entrada" | "saida" | "ajuste" } | null>(null);
+  const [histItem, setHistItem] = useState<Peca | null>(null);
+  const [delItem, setDelItem] = useState<Peca | null>(null);
+
+  const fetchAll = async () => {
+    if (!oficina_id) return;
+    setLoading(true);
+    const [p, f] = await Promise.all([
+      supabase.from("estoque_pecas").select("*").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+      supabase.from("fornecedores").select("*").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+    ]);
+    setItems((p.data as Peca[]) || []);
+    setFornecedores((f.data as Fornecedor[]) || []);
+    setLoading(false);
+  };
+  useEffect(() => { fetchAll(); }, [oficina_id]);
+
+  const filtered = useMemo(() => items.filter((x) => {
+    if (search && !x.nome.toLowerCase().includes(search.toLowerCase()) &&
+        !(x.codigo || "").toLowerCase().includes(search.toLowerCase())) return false;
+    if (catFiltro !== "__all__" && x.categoria !== catFiltro) return false;
+    if (soCriticos && Number(x.estoque_atual) > Number(x.estoque_minimo)) return false;
+    return true;
+  }), [items, search, catFiltro, soCriticos]);
+
+  const kpiCriticos = items.filter((x) => Number(x.estoque_atual) <= Number(x.estoque_minimo)).length;
+  const kpiValor = items.reduce((s, x) => s + Number(x.estoque_atual) * Number(x.custo_unitario), 0);
+  const margens = items.filter((x) => Number(x.custo_unitario) > 0)
+    .map((x) => (Number(x.preco_venda) - Number(x.custo_unitario)) / Number(x.custo_unitario) * 100);
+  const margemMedia = margens.length ? margens.reduce((a, b) => a + b, 0) / margens.length : 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
+        <Button size="sm" onClick={() => setNovoOpen(true)}><Plus className="mr-2 h-4 w-4" /> Nova peça</Button>
+      </div>
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <Car className="h-6 w-6 text-[#185FA5]" /> Peças para Revenda
+        </h1>
+        <p className="text-sm text-muted-foreground">Para-choques, lataria, faróis e peças cobradas do cliente.</p>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <KpiCard icon={AlertTriangle} label="Itens críticos" value={kpiCriticos} color={kpiCriticos > 0 ? "text-amber-400" : ""} />
+        <KpiCard icon={Package} label="Valor em estoque" value={brl(kpiValor)} />
+        <KpiCard icon={TrendingUp} label="Margem média" value={`${margemMedia.toFixed(1)}%`} color={margemMedia > 30 ? "text-green-400" : margemMedia > 10 ? "text-amber-400" : "text-red-400"} />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Buscar..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <Select value={catFiltro} onValueChange={setCatFiltro}>
+          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">Todas categorias</SelectItem>
+            {Object.entries(PECA_CATS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={soCriticos} onCheckedChange={setSoCriticos} /> Só críticos
+        </label>
+      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="p-3">Nome</th><th className="p-3">Categoria</th><th className="p-3">Marca</th>
+                  <th className="p-3">Compatível</th><th className="p-3 text-right">Estoque</th>
+                  <th className="p-3 text-right">Mín.</th><th className="p-3 text-right">Custo</th>
+                  <th className="p-3 text-right">Venda</th><th className="p-3 text-right">Margem</th><th></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {loading && <tr><td colSpan={10} className="p-6 text-center text-muted-foreground">Carregando...</td></tr>}
+                {!loading && filtered.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-muted-foreground">Nenhuma peça encontrada.</td></tr>}
+                {filtered.map((x) => {
+                  const ea = Number(x.estoque_atual), em = Number(x.estoque_minimo);
+                  const cu = Number(x.custo_unitario), pv = Number(x.preco_venda);
+                  const margem = cu > 0 ? ((pv - cu) / cu) * 100 : 0;
+                  const margCls = margem > 30 ? "bg-green-600 text-green-50" : margem >= 10 ? "bg-amber-500 text-amber-50" : "bg-red-600 text-red-50";
+                  return (
+                    <tr key={x.id} className="hover:bg-muted/30">
+                      <td className="p-3 font-medium">
+                        {x.nome}
+                        {x.codigo && <div className="text-xs text-muted-foreground">{x.codigo}</div>}
+                      </td>
+                      <td className="p-3 text-muted-foreground">{PECA_CATS[x.categoria] || x.categoria}</td>
+                      <td className="p-3 text-muted-foreground">{x.marca || "—"}</td>
+                      <td className="p-3 text-muted-foreground text-xs">{x.modelo_compativel || "—"}</td>
+                      <td className="p-3 text-right font-mono">
+                        {ea} {ea === 0 ? <Badge variant="destructive" className="ml-1">0</Badge> : ea <= em ? <Badge className="ml-1 bg-amber-500 text-amber-50 hover:bg-amber-500">!</Badge> : null}
+                      </td>
+                      <td className="p-3 text-right font-mono text-muted-foreground">{em}</td>
+                      <td className="p-3 text-right font-mono">{brl(cu)}</td>
+                      <td className="p-3 text-right font-mono">{brl(pv)}</td>
+                      <td className="p-3 text-right">
+                        {cu > 0 ? <Badge className={`${margCls} hover:${margCls}`}>{margem.toFixed(0)}%</Badge> : <span className="text-muted-foreground">—</span>}
+                      </td>
+                      <td className="p-3 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setMovItem({ item: x, tipo: "entrada" })}><ArrowDownCircle className="mr-2 h-4 w-4 text-green-500" /> Entrada</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setMovItem({ item: x, tipo: "saida" })}><ArrowUpCircle className="mr-2 h-4 w-4 text-amber-500" /> Saída</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setMovItem({ item: x, tipo: "ajuste" })}><Settings2 className="mr-2 h-4 w-4" /> Ajuste</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setHistItem(x)}><History className="mr-2 h-4 w-4" /> Histórico</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setEditItem(x)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setDelItem(x)} className="text-destructive"><Power className="mr-2 h-4 w-4" /> Desativar</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {(novoOpen || editItem) && (
+        <PecaFormDialog open={true} onOpenChange={(o) => { if (!o) { setNovoOpen(false); setEditItem(null); } }}
+          item={editItem} fornecedores={fornecedores}
+          onSaved={() => { setNovoOpen(false); setEditItem(null); fetchAll(); }} />
+      )}
+      {movItem && (
+        <MovimentacaoDialog tipoEstoque="peca" item={movItem.item} tipo={movItem.tipo}
+          open={true} onOpenChange={() => setMovItem(null)}
+          onDone={() => { setMovItem(null); fetchAll(); }} />
+      )}
+      {histItem && (
+        <HistoricoSheet tipoEstoque="peca" produto={histItem} open={true} onOpenChange={() => setHistItem(null)} />
+      )}
+      {delItem && (
+        <ConfirmDesativar nome={delItem.nome} open={true} onOpenChange={() => setDelItem(null)}
+          onConfirm={async () => {
+            await supabase.from("estoque_pecas").update({ ativo: false }).eq("id", delItem.id);
+            toast.success("Peça desativada");
+            setDelItem(null); fetchAll();
+          }} />
+      )}
+    </div>
+  );
+};
+
+const PecaFormDialog = ({ open, onOpenChange, item, fornecedores, onSaved }: any) => {
+  const { oficina_id } = useAuth();
+  const [f, setF] = useState<any>(item || {
+    nome: "", categoria: "lataria", codigo: "", codigo_fabricante: "", marca: "",
+    modelo_compativel: "", estoque_atual: 0, estoque_minimo: 0, custo_unitario: 0,
+    preco_venda: 0, localizacao: "", fornecedor_id: null,
+  });
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (!f.nome.trim()) return toast.error("Nome obrigatório");
+    setSaving(true);
+    const payload = {
+      nome: f.nome.trim(), categoria: f.categoria, codigo: f.codigo || null,
+      codigo_fabricante: f.codigo_fabricante || null, marca: f.marca || null,
+      modelo_compativel: f.modelo_compativel || null,
+      estoque_atual: Number(f.estoque_atual) || 0,
+      estoque_minimo: Number(f.estoque_minimo) || 0,
+      custo_unitario: Number(f.custo_unitario) || 0,
+      preco_venda: Number(f.preco_venda) || 0,
+      localizacao: f.localizacao || null, fornecedor_id: f.fornecedor_id || null,
+    };
+    const { error } = item
+      ? await supabase.from("estoque_pecas").update(payload).eq("id", item.id)
+      : await supabase.from("estoque_pecas").insert({ ...payload, oficina_id: oficina_id! });
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success(item ? "Peça atualizada" : "Peça criada");
+    onSaved();
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{item ? "Editar peça" : "Nova peça"}</DialogTitle></DialogHeader>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="md:col-span-2"><Label>Nome *</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></div>
+          <div>
+            <Label>Categoria *</Label>
+            <Select value={f.categoria} onValueChange={(v) => setF({ ...f, categoria: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(PECA_CATS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div>
             <Label>Fornecedor</Label>
-            <Select value={form.fornecedor_id || "none"} onValueChange={(v) => setForm({ ...form, fornecedor_id: v === "none" ? "" : v })}>
-              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+            <Select value={f.fornecedor_id || "__none__"} onValueChange={(v) => setF({ ...f, fornecedor_id: v === "__none__" ? null : v })}>
+              <SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">— Nenhum —</SelectItem>
-                {fornecedores.filter((f) => f.ativo).map((f) => (
-                  <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
-                ))}
+                <SelectItem value="__none__">Nenhum</SelectItem>
+                {fornecedores.map((x: Fornecedor) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label>Código interno</Label>
-            <Input value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value })} />
-          </div>
-          {showCor && (
-            <div className="sm:col-span-2">
-              <Label>Código de cor</Label>
-              <Input value={form.codigo_cor} onChange={(e) => setForm({ ...form, codigo_cor: e.target.value })} placeholder="ex: 8L7 prata" />
-            </div>
-          )}
-          {!produto && (
-            <div>
-              <Label>Estoque inicial</Label>
-              <Input type="number" step="0.01" value={form.estoque_atual}
-                onChange={(e) => setForm({ ...form, estoque_atual: e.target.value })} />
-            </div>
-          )}
-          <div>
-            <Label title="Quando chegar nesse valor você recebe alerta">Estoque mínimo</Label>
-            <Input type="number" step="0.01" value={form.estoque_minimo}
-              onChange={(e) => setForm({ ...form, estoque_minimo: e.target.value })} />
-          </div>
-          <div>
-            <Label>Custo unitário (R$)</Label>
-            <Input type="number" step="0.01" value={form.custo_unitario}
-              onChange={(e) => setForm({ ...form, custo_unitario: e.target.value })} />
-          </div>
-          {showValidade && (
-            <div>
-              <Label>Validade</Label>
-              <Input type="date" value={form.validade}
-                onChange={(e) => setForm({ ...form, validade: e.target.value })} />
-            </div>
-          )}
-          <div>
-            <Label>Lote</Label>
-            <Input value={form.lote} onChange={(e) => setForm({ ...form, lote: e.target.value })} />
-          </div>
-          <div className="sm:col-span-2">
-            <Label>Localização na oficina</Label>
-            <Input value={form.localizacao} placeholder="ex: Prateleira A3, Câmara fria"
-              onChange={(e) => setForm({ ...form, localizacao: e.target.value })} />
-          </div>
+          <div><Label>Código interno</Label><Input value={f.codigo || ""} onChange={(e) => setF({ ...f, codigo: e.target.value })} /></div>
+          <div><Label>Código fabricante</Label><Input value={f.codigo_fabricante || ""} onChange={(e) => setF({ ...f, codigo_fabricante: e.target.value })} /></div>
+          <div><Label>Marca</Label><Input value={f.marca || ""} onChange={(e) => setF({ ...f, marca: e.target.value })} /></div>
+          <div className="md:col-span-2"><Label>Modelo compatível</Label><Input placeholder="Ex: Gol G6 2013-2016" value={f.modelo_compativel || ""} onChange={(e) => setF({ ...f, modelo_compativel: e.target.value })} /></div>
+          <div><Label>Estoque inicial</Label><Input type="number" step="0.01" value={f.estoque_atual} onChange={(e) => setF({ ...f, estoque_atual: e.target.value })} /></div>
+          <div><Label>Estoque mínimo</Label><Input type="number" step="0.01" value={f.estoque_minimo} onChange={(e) => setF({ ...f, estoque_minimo: e.target.value })} /></div>
+          <div><Label>Custo unitário (R$)</Label><Input type="number" step="0.01" value={f.custo_unitario} onChange={(e) => setF({ ...f, custo_unitario: e.target.value })} /></div>
+          <div><Label>Preço de venda (R$)</Label><Input type="number" step="0.01" value={f.preco_venda} onChange={(e) => setF({ ...f, preco_venda: e.target.value })} /></div>
+          <div className="md:col-span-2"><Label>Localização</Label><Input placeholder="Ex: Prateleira B2" value={f.localizacao || ""} onChange={(e) => setF({ ...f, localizacao: e.target.value })} /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? "Salvando…" : "Salvar"}</Button>
+          <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
 
-// ─── Movimentação ───────────────────────────────────────
-const MovimentacaoDialog = ({
-  produto, tipo, oficinaId, onClose, onSaved,
-}: {
-  produto: Produto; tipo: "entrada" | "saida" | "ajuste";
-  oficinaId: string; onClose: () => void; onSaved: () => Promise<void>;
-}) => {
-  const [qtd, setQtd] = useState("");
-  const [custo, setCusto] = useState(String(produto.custo_unitario));
+// ═══════════════════════════════════════════════════════════════
+// Movimentação (insumo/peça)
+// ═══════════════════════════════════════════════════════════════
+const MovimentacaoDialog = ({ tipoEstoque, item, tipo, open, onOpenChange, onDone }: any) => {
+  const { oficina_id } = useAuth();
+  const [qtd, setQtd] = useState<string>(tipo === "ajuste" ? String(item.estoque_atual) : "");
+  const [custo, setCusto] = useState<string>(String(item.custo_unitario || 0));
+  const [precoVenda, setPrecoVenda] = useState<string>(String(item.preco_venda || 0));
   const [lote, setLote] = useState("");
-  const [motivo, setMotivo] = useState("");
-  const [motivoSaida, setMotivoSaida] = useState("Uso em serviço");
+  const [motivo, setMotivo] = useState<string>(tipo === "saida" ? "Uso em serviço" : "");
   const [saving, setSaving] = useState(false);
 
-  const titulo = tipo === "entrada" ? "Registrar entrada"
-    : tipo === "saida" ? "Registrar saída" : "Ajuste de inventário";
+  const titulo = tipo === "entrada" ? "Registrar entrada" : tipo === "saida" ? "Registrar saída" : "Ajuste de inventário";
+  const isPeca = tipoEstoque === "peca";
+  const motivosSaida = ["Uso em serviço", "Perda", "Vencimento", "Outro"];
 
   const submit = async () => {
     const q = Number(qtd);
-    if (!qtd || isNaN(q) || q < 0) { toast.error("Quantidade inválida"); return; }
-    if (tipo === "entrada" && q <= 0) { toast.error("Quantidade deve ser positiva"); return; }
-    if (tipo === "saida" && q > Number(produto.estoque_atual)) {
-      toast.error("Quantidade maior que o estoque disponível"); return;
-    }
-
-    let tipoFinal: "entrada" | "saida" | "ajuste" | "perda" = tipo;
-    let motivoFinal = motivo;
-    if (tipo === "saida") {
-      motivoFinal = `${motivoSaida}${motivo ? " — " + motivo : ""}`;
-      if (motivoSaida === "Perda/Quebra" || motivoSaida === "Vencimento") tipoFinal = "perda";
-    } else if (tipo === "entrada" && lote) {
-      motivoFinal = `${motivo || "Compra"} (lote ${lote})`;
-    }
-
+    if (!q || q <= 0) return toast.error("Quantidade inválida");
+    if (tipo === "saida" && q > Number(item.estoque_atual)) return toast.error("Quantidade maior que estoque atual");
     setSaving(true);
+    const realTipo = tipo === "saida" && motivo === "Perda" ? "perda" : tipo;
+    const motivoFinal = tipo === "entrada" && lote ? `Lote ${lote}${motivo ? " · " + motivo : ""}` : motivo || null;
     const { error } = await supabase.from("movimentacoes_estoque").insert({
-      oficina_id: oficinaId,
-      produto_id: produto.id,
-      tipo: tipoFinal,
-      quantidade: q,
+      oficina_id: oficina_id!, tipo_estoque: tipoEstoque, produto_id: item.id,
+      tipo: realTipo, quantidade: q,
       custo_unitario: Number(custo) || 0,
-      motivo: motivoFinal || null,
+      preco_venda: Number(precoVenda) || 0,
+      motivo: motivoFinal,
     });
+    if (!error && tipo === "entrada") {
+      const upd: any = { custo_unitario: Number(custo) || 0 };
+      if (isPeca) upd.preco_venda = Number(precoVenda) || 0;
+      await supabase.from(isPeca ? "estoque_pecas" : "estoque_insumos").update(upd).eq("id", item.id);
+    }
     setSaving(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success(tipo === "entrada" ? "Entrada registrada!"
-      : tipo === "saida" ? "Saída registrada!" : "Ajuste registrado!");
-    onClose();
-    await onSaved();
+    if (error) return toast.error(error.message);
+    toast.success("Movimentação registrada");
+    onDone();
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
-          <DialogDescription>{produto.nome} — estoque atual: {Number(produto.estoque_atual)} {produto.unidade}</DialogDescription>
+          <DialogDescription>{item.nome} — Estoque atual: {item.estoque_atual}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>{tipo === "ajuste" ? "Quantidade real em estoque" : "Quantidade"}</Label>
-            <Input type="number" step="0.01" value={qtd} onChange={(e) => setQtd(e.target.value)} autoFocus />
-            {tipo === "ajuste" && qtd && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Diferença: {(Number(qtd) - Number(produto.estoque_atual)).toFixed(2)} {produto.unidade}
-              </p>
-            )}
+            <Label>{tipo === "ajuste" ? "Quantidade real" : "Quantidade"} *</Label>
+            <Input type="number" step="0.01" value={qtd} onChange={(e) => setQtd(e.target.value)} />
           </div>
           {tipo === "entrada" && (
             <>
-              <div>
-                <Label>Custo unitário (R$)</Label>
-                <Input type="number" step="0.01" value={custo} onChange={(e) => setCusto(e.target.value)} />
-              </div>
-              <div>
-                <Label>Lote (opcional)</Label>
-                <Input value={lote} onChange={(e) => setLote(e.target.value)} />
-              </div>
-              <div>
-                <Label>Motivo</Label>
-                <Input value={motivo} placeholder="ex: Compra NF 1234" onChange={(e) => setMotivo(e.target.value)} />
-              </div>
+              <div><Label>Custo unitário (R$)</Label><Input type="number" step="0.01" value={custo} onChange={(e) => setCusto(e.target.value)} /></div>
+              {isPeca && <div><Label>Preço de venda (R$)</Label><Input type="number" step="0.01" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} /></div>}
+              <div><Label>Lote</Label><Input value={lote} onChange={(e) => setLote(e.target.value)} /></div>
+              <div><Label>Motivo</Label><Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex: Compra fornecedor X" /></div>
             </>
           )}
           {tipo === "saida" && (
-            <>
-              <div>
-                <Label>Motivo</Label>
-                <Select value={motivoSaida} onValueChange={setMotivoSaida}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Uso em serviço">Uso em serviço</SelectItem>
-                    <SelectItem value="Perda/Quebra">Perda/Quebra</SelectItem>
-                    <SelectItem value="Vencimento">Vencimento</SelectItem>
-                    <SelectItem value="Outro">Outro</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Detalhes (opcional)</Label>
-                <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-              </div>
-            </>
-          )}
-          {tipo === "ajuste" && (
             <div>
               <Label>Motivo</Label>
-              <Input value={motivo} placeholder="ex: Inventário mensal" onChange={(e) => setMotivo(e.target.value)} />
+              <Select value={motivo} onValueChange={setMotivo}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{motivosSaida.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
             </div>
+          )}
+          {tipo === "ajuste" && (
+            <div><Label>Motivo do ajuste</Label><Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex: Inventário físico" /></div>
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? "Salvando…" : "Confirmar"}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? "Salvando..." : "Confirmar"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
 
-// ─── Histórico ──────────────────────────────────────────
-const HistoricoSheet = ({
-  produto, movs, onClose,
-}: { produto: Produto; movs: Movimentacao[]; onClose: () => void }) => {
-  const tipoBadge = (t: string) => {
-    const map: Record<string, string> = {
-      entrada: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-      saida: "bg-red-500/20 text-red-300 border-red-500/40",
-      ajuste: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-      perda: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-    };
-    return <Badge className={map[t]}>{t}</Badge>;
-  };
-
+const HistoricoSheet = ({ tipoEstoque, produto, open, onOpenChange }: any) => {
+  const [movs, setMovs] = useState<any[]>([]);
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.from("movimentacoes_estoque").select("*")
+        .eq("produto_id", produto.id).eq("tipo_estoque", tipoEstoque)
+        .order("created_at", { ascending: false });
+      setMovs(data || []);
+    })();
+  }, [produto.id, tipoEstoque]);
+  const tipoCls = (t: string) => t === "entrada" ? "bg-green-600 text-green-50" : t === "ajuste" ? "bg-blue-600 text-blue-50" : t === "perda" ? "bg-red-600 text-red-50" : "bg-amber-500 text-amber-50";
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()}>
+    <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>{produto.nome}</SheetTitle>
-        </SheetHeader>
-        <div className="mt-4 space-y-2">
-          {movs.length === 0 && (
+        <SheetHeader><SheetTitle>Histórico — {produto.nome}</SheetTitle></SheetHeader>
+        <div className="mt-4">
+          {movs.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhuma movimentação registrada.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase text-muted-foreground">
+                <tr><th className="py-2">Data</th><th>Tipo</th><th className="text-right">Qtd</th><th className="text-right">Custo</th><th>Motivo</th></tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {movs.map((m) => (
+                  <tr key={m.id}>
+                    <td className="py-2 text-xs">{format(new Date(m.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}</td>
+                    <td><Badge className={`${tipoCls(m.tipo)} hover:${tipoCls(m.tipo)}`}>{m.tipo}</Badge></td>
+                    <td className="text-right font-mono">{m.quantidade}</td>
+                    <td className="text-right font-mono text-xs">{brl(Number(m.custo_unitario))}</td>
+                    <td className="text-xs text-muted-foreground">{m.motivo || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-          {movs.map((m) => (
-            <div key={m.id} className="rounded-lg border border-border p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{fmtDateTime(m.created_at)}</span>
-                {tipoBadge(m.tipo)}
-              </div>
-              <div className="mt-2 flex items-center justify-between text-sm">
-                <span>Qtd: <strong>{Number(m.quantidade)}</strong> {produto.unidade}</span>
-                <span className="text-muted-foreground">{fmtBRL(Number(m.custo_unitario))}</span>
-              </div>
-              {m.motivo && <p className="mt-1 text-xs text-muted-foreground">{m.motivo}</p>}
-            </div>
-          ))}
         </div>
       </SheetContent>
     </Sheet>
   );
 };
 
-// ═══════════════════════════════════════════════════════════
-// ABA 2 — FORNECEDORES
-// ═══════════════════════════════════════════════════════════
-const AbaFornecedores = ({
-  fornecedores, produtos, pedidos, oficinaId, reload,
-}: {
-  fornecedores: Fornecedor[]; produtos: Produto[]; pedidos: Pedido[];
-  oficinaId: string; reload: () => Promise<void>;
-}) => {
-  const [busca, setBusca] = useState("");
+const ConfirmDesativar = ({ nome, open, onOpenChange, onConfirm }: any) => (
+  <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Desativar "{nome}"?</AlertDialogTitle>
+        <AlertDialogDescription>O item ficará oculto da lista. Você pode reativá-lo depois.</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+        <AlertDialogAction onClick={onConfirm}>Desativar</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+);
+
+// ═══════════════════════════════════════════════════════════════
+// SUB-MÓDULO: EQUIPAMENTOS
+// ═══════════════════════════════════════════════════════════════
+const SubEquipamentos = ({ onBack }: { onBack: () => void }) => {
+  const { oficina_id } = useAuth();
+  const [items, setItems] = useState<Equip[]>([]);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
   const [novoOpen, setNovoOpen] = useState(false);
-  const [editF, setEditF] = useState<Fornecedor | null>(null);
-  const [verF, setVerF] = useState<Fornecedor | null>(null);
-  const [toggleF, setToggleF] = useState<Fornecedor | null>(null);
+  const [editItem, setEditItem] = useState<Equip | null>(null);
+  const [manutItem, setManutItem] = useState<Equip | null>(null);
+  const [histItem, setHistItem] = useState<Equip | null>(null);
+  const [estadoItem, setEstadoItem] = useState<Equip | null>(null);
+  const [delItem, setDelItem] = useState<Equip | null>(null);
 
-  const filtrados = fornecedores.filter((f) => {
-    if (!busca) return true;
-    const q = busca.toLowerCase();
-    return f.nome.toLowerCase().includes(q) || (f.cnpj || "").toLowerCase().includes(q);
-  });
-
-  const countProd = (id: string) => produtos.filter((p) => p.fornecedor_id === id && p.ativo).length;
-
-  const toggleAtivo = async () => {
-    if (!toggleF) return;
-    const { error } = await supabase.from("fornecedores").update({ ativo: !toggleF.ativo }).eq("id", toggleF.id);
-    if (error) toast.error(error.message); else { toast.success(toggleF.ativo ? "Fornecedor desativado" : "Fornecedor reativado"); await reload(); }
-    setToggleF(null);
+  const fetchAll = async () => {
+    if (!oficina_id) return;
+    setLoading(true);
+    const [e, f] = await Promise.all([
+      supabase.from("estoque_equipamentos").select("*").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+      supabase.from("fornecedores").select("*").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+    ]);
+    setItems((e.data as Equip[]) || []);
+    setFornecedores((f.data as Fornecedor[]) || []);
+    setLoading(false);
   };
+  useEffect(() => { fetchAll(); }, [oficina_id]);
 
-  if (fornecedores.length === 0) {
-    return (
-      <div className="rounded-xl border border-border bg-card p-12 text-center">
-        <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-        <p className="mt-3 text-foreground font-medium">Cadastre seus fornecedores para agilizar pedidos de compra.</p>
-        <Button className="mt-4" onClick={() => setNovoOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> Primeiro fornecedor
-        </Button>
-        {novoOpen && <FornecedorFormDialog open={novoOpen} onOpenChange={setNovoOpen} oficinaId={oficinaId} onSaved={reload} />}
-      </div>
-    );
-  }
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const filtered = items.filter((x) =>
+    !search || x.nome.toLowerCase().includes(search.toLowerCase()) ||
+    (x.codigo_patrimonio || "").toLowerCase().includes(search.toLowerCase())
+  );
+
+  const kpiTotal = items.length;
+  const kpiManut = items.filter((x) => x.estado === "manutencao").length;
+  const kpiAtras = items.filter((x) => x.proxima_manutencao && x.proxima_manutencao < todayIso && x.estado !== "inativo").length;
+
+  const estadoCls = (e: string) => ({
+    novo: "bg-blue-600 text-blue-50", bom: "bg-green-600 text-green-50",
+    regular: "bg-amber-500 text-amber-50", manutencao: "bg-red-600 text-red-50",
+    inativo: "bg-gray-600 text-gray-50",
+  } as any)[e] || "bg-gray-500";
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Input className="max-w-xs" placeholder="Buscar por nome ou CNPJ…" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <Button className="ml-auto" onClick={() => setNovoOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> Novo fornecedor
-        </Button>
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
+        <Button size="sm" onClick={() => setNovoOpen(true)}><Plus className="mr-2 h-4 w-4" /> Novo equipamento</Button>
+      </div>
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <Wrench className="h-6 w-6 text-[#3C3489]" /> Equipamentos e Ferramentas
+        </h1>
+        <p className="text-sm text-muted-foreground">Patrimônio da oficina e controle de manutenção.</p>
+      </div>
+      <div className="grid gap-3 md:grid-cols-3">
+        <KpiCard icon={Package} label="Total ativos" value={kpiTotal} />
+        <KpiCard icon={Wrench} label="Em manutenção" value={kpiManut} color={kpiManut > 0 ? "text-red-400" : ""} />
+        <KpiCard icon={AlertTriangle} label="Manutenção atrasada" value={kpiAtras} color={kpiAtras > 0 ? "text-red-400" : ""} />
+      </div>
+      <div className="rounded-lg border border-border bg-card p-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Buscar por nome ou patrimônio..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        {filtrados.map((f) => (
-          <div key={f.id} onClick={() => setVerF(f)}
-            className="rounded-xl border border-border bg-card p-4 cursor-pointer hover:border-primary/50 transition-colors">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-semibold text-foreground">{f.nome}</h3>
-                {f.cnpj && <p className="text-xs text-muted-foreground">{f.cnpj}</p>}
-              </div>
-              <div className="flex flex-col gap-1 items-end">
-                {f.categoria && (
-                  <Badge variant="outline">{CATEGORIA_FORN_LABELS[f.categoria] || f.categoria}</Badge>
-                )}
-                <Badge className={f.ativo ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" : "bg-muted text-muted-foreground"}>
-                  {f.ativo ? "Ativo" : "Inativo"}
-                </Badge>
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
-              {f.telefone && (
-                <a href={`tel:${f.telefone}`} onClick={(e) => e.stopPropagation()}
-                  className="flex items-center gap-1 hover:text-foreground">
-                  <Phone className="h-3 w-3" /> {f.telefone}
-                </a>
-              )}
-              {f.email && (
-                <a href={`mailto:${f.email}`} onClick={(e) => e.stopPropagation()}
-                  className="flex items-center gap-1 hover:text-foreground">
-                  <Mail className="h-3 w-3" /> {f.email}
-                </a>
-              )}
-              <Badge variant="secondary" className="ml-auto">{countProd(f.id)} produtos</Badge>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {novoOpen && <FornecedorFormDialog open={novoOpen} onOpenChange={setNovoOpen} oficinaId={oficinaId} onSaved={reload} />}
-      {editF && <FornecedorFormDialog open onOpenChange={(o) => !o && setEditF(null)} oficinaId={oficinaId} onSaved={reload} fornecedor={editF} />}
-
-      {verF && (
-        <Sheet open onOpenChange={(o) => !o && setVerF(null)}>
-          <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
-            <SheetHeader><SheetTitle>{verF.nome}</SheetTitle></SheetHeader>
-            <div className="mt-4 space-y-3 text-sm">
-              {verF.cnpj && <div><span className="text-muted-foreground">CNPJ:</span> {verF.cnpj}</div>}
-              {verF.telefone && <div><span className="text-muted-foreground">Telefone:</span> {verF.telefone}</div>}
-              {verF.email && <div><span className="text-muted-foreground">Email:</span> {verF.email}</div>}
-              {verF.categoria && <div><span className="text-muted-foreground">Categoria:</span> {CATEGORIA_FORN_LABELS[verF.categoria]}</div>}
-              {verF.observacoes && <div className="text-muted-foreground whitespace-pre-wrap">{verF.observacoes}</div>}
-
-              <div className="pt-2 border-t border-border">
-                <h4 className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Produtos vinculados</h4>
-                {produtos.filter((p) => p.fornecedor_id === verF.id).length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Nenhum produto vinculado.</p>
-                ) : (
-                  <ul className="space-y-1">
-                    {produtos.filter((p) => p.fornecedor_id === verF.id).map((p) => (
-                      <li key={p.id} className="text-sm">{p.nome} <span className="text-muted-foreground">({Number(p.estoque_atual)} {p.unidade})</span></li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="pt-2 border-t border-border">
-                <h4 className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Histórico de pedidos</h4>
-                {pedidos.filter((p) => p.fornecedor_id === verF.id).length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Nenhum pedido.</p>
-                ) : (
-                  <ul className="space-y-1">
-                    {pedidos.filter((p) => p.fornecedor_id === verF.id).map((p) => (
-                      <li key={p.id} className="text-sm flex justify-between">
-                        <span>#{p.numero} — {fmtDate(p.data_pedido)}</span>
-                        <span className="text-muted-foreground">{fmtBRL(Number(p.valor_total))}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-2 pt-3 border-t border-border">
-                <Button size="sm" variant="outline" onClick={() => { setEditF(verF); setVerF(null); }}>Editar</Button>
-                <Button size="sm" variant="outline" onClick={() => setToggleF(verF)}>
-                  {verF.ativo ? "Desativar" : "Reativar"}
-                </Button>
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
+      {loading ? <p className="text-center text-sm text-muted-foreground py-8">Carregando...</p> :
+       filtered.length === 0 ? <p className="text-center text-sm text-muted-foreground py-8">Nenhum equipamento cadastrado.</p> : (
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((x) => {
+            const atras = x.proxima_manutencao && x.proxima_manutencao < todayIso;
+            const proxIn15 = x.proxima_manutencao && !atras &&
+              differenceInDays(parseISO(x.proxima_manutencao), new Date()) <= 15;
+            return (
+              <Card key={x.id}>
+                <CardContent className="p-4 space-y-2">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="font-bold">{x.nome}</h3>
+                      <p className="text-xs text-muted-foreground">{EQUIP_CATS[x.categoria] || x.categoria}</p>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setManutItem(x)}><Wrench className="mr-2 h-4 w-4" /> Registrar manutenção</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setHistItem(x)}><History className="mr-2 h-4 w-4" /> Histórico</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setEstadoItem(x)}><Settings2 className="mr-2 h-4 w-4" /> Alterar estado</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setEditItem(x)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setDelItem(x)} className="text-destructive"><Power className="mr-2 h-4 w-4" /> Desativar</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge className={`${estadoCls(x.estado)} hover:${estadoCls(x.estado)}`}>{x.estado}</Badge>
+                    {x.codigo_patrimonio && <span className="text-xs text-muted-foreground">#{x.codigo_patrimonio}</span>}
+                  </div>
+                  {(x.marca || x.modelo) && <p className="text-xs text-muted-foreground">{[x.marca, x.modelo].filter(Boolean).join(" · ")}</p>}
+                  {x.proxima_manutencao && (
+                    <p className={`text-xs ${atras ? "text-red-400" : proxIn15 ? "text-amber-400" : "text-muted-foreground"}`}>
+                      <CalendarClock className="mr-1 inline h-3 w-3" />
+                      Próx. manutenção: {format(parseISO(x.proxima_manutencao), "dd/MM/yyyy")}
+                      {atras && " · ATRASADA"}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
       )}
 
-      <AlertDialog open={!!toggleF} onOpenChange={(o) => !o && setToggleF(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{toggleF?.ativo ? "Desativar fornecedor?" : "Reativar fornecedor?"}</AlertDialogTitle>
-            <AlertDialogDescription>"{toggleF?.nome}"</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={toggleAtivo}>Confirmar</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {(novoOpen || editItem) && (
+        <EquipFormDialog open={true} onOpenChange={(o) => { if (!o) { setNovoOpen(false); setEditItem(null); } }}
+          item={editItem} fornecedores={fornecedores}
+          onSaved={() => { setNovoOpen(false); setEditItem(null); fetchAll(); }} />
+      )}
+      {manutItem && <ManutencaoDialog equip={manutItem} open={true} onOpenChange={() => setManutItem(null)} onDone={() => { setManutItem(null); fetchAll(); }} />}
+      {histItem && <ManutHistoricoSheet equip={histItem} open={true} onOpenChange={() => setHistItem(null)} />}
+      {estadoItem && <AlterarEstadoDialog equip={estadoItem} open={true} onOpenChange={() => setEstadoItem(null)} onDone={() => { setEstadoItem(null); fetchAll(); }} />}
+      {delItem && (
+        <ConfirmDesativar nome={delItem.nome} open={true} onOpenChange={() => setDelItem(null)}
+          onConfirm={async () => {
+            await supabase.from("estoque_equipamentos").update({ ativo: false }).eq("id", delItem.id);
+            toast.success("Equipamento desativado");
+            setDelItem(null); fetchAll();
+          }} />
+      )}
     </div>
   );
 };
 
-const FornecedorFormDialog = ({
-  open, onOpenChange, oficinaId, onSaved, fornecedor,
-}: {
-  open: boolean; onOpenChange: (o: boolean) => void;
-  oficinaId: string; onSaved: () => Promise<void>; fornecedor?: Fornecedor;
-}) => {
-  const [form, setForm] = useState({
-    nome: fornecedor?.nome || "",
-    categoria: fornecedor?.categoria || "",
-    cnpj: fornecedor?.cnpj || "",
-    telefone: fornecedor?.telefone || "",
-    email: fornecedor?.email || "",
-    observacoes: fornecedor?.observacoes || "",
+const EquipFormDialog = ({ open, onOpenChange, item, fornecedores, onSaved }: any) => {
+  const { oficina_id } = useAuth();
+  const [f, setF] = useState<any>(item || {
+    nome: "", categoria: "pistola_pintura", codigo_patrimonio: "", marca: "", modelo: "",
+    numero_serie: "", estado: "bom", data_aquisicao: "", valor_aquisicao: 0,
+    proxima_manutencao: "", localizacao: "", observacoes: "", fornecedor_id: null,
   });
   const [saving, setSaving] = useState(false);
-
-  const maskCnpj = (v: string) => {
-    const d = v.replace(/\D/g, "").slice(0, 14);
-    return d.replace(/^(\d{2})(\d)/, "$1.$2")
-      .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-      .replace(/\.(\d{3})(\d)/, ".$1/$2")
-      .replace(/(\d{4})(\d)/, "$1-$2");
+  const save = async () => {
+    if (!f.nome.trim()) return toast.error("Nome obrigatório");
+    setSaving(true);
+    const payload = {
+      nome: f.nome.trim(), categoria: f.categoria,
+      codigo_patrimonio: f.codigo_patrimonio || null, marca: f.marca || null,
+      modelo: f.modelo || null, numero_serie: f.numero_serie || null,
+      estado: f.estado, data_aquisicao: f.data_aquisicao || null,
+      valor_aquisicao: Number(f.valor_aquisicao) || 0,
+      proxima_manutencao: f.proxima_manutencao || null,
+      localizacao: f.localizacao || null, observacoes: f.observacoes || null,
+      fornecedor_id: f.fornecedor_id || null,
+    };
+    const { error } = item
+      ? await supabase.from("estoque_equipamentos").update(payload).eq("id", item.id)
+      : await supabase.from("estoque_equipamentos").insert({ ...payload, oficina_id: oficina_id! });
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success(item ? "Atualizado" : "Equipamento criado");
+    onSaved();
   };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{item ? "Editar equipamento" : "Novo equipamento"}</DialogTitle></DialogHeader>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="md:col-span-2"><Label>Nome *</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></div>
+          <div>
+            <Label>Categoria *</Label>
+            <Select value={f.categoria} onValueChange={(v) => setF({ ...f, categoria: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(EQUIP_CATS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Estado</Label>
+            <Select value={f.estado} onValueChange={(v) => setF({ ...f, estado: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {["novo","bom","regular","manutencao","inativo"].map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div><Label>Código de patrimônio</Label><Input value={f.codigo_patrimonio || ""} onChange={(e) => setF({ ...f, codigo_patrimonio: e.target.value })} /></div>
+          <div>
+            <Label>Fornecedor</Label>
+            <Select value={f.fornecedor_id || "__none__"} onValueChange={(v) => setF({ ...f, fornecedor_id: v === "__none__" ? null : v })}>
+              <SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Nenhum</SelectItem>
+                {fornecedores.map((x: Fornecedor) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div><Label>Marca</Label><Input value={f.marca || ""} onChange={(e) => setF({ ...f, marca: e.target.value })} /></div>
+          <div><Label>Modelo</Label><Input value={f.modelo || ""} onChange={(e) => setF({ ...f, modelo: e.target.value })} /></div>
+          <div><Label>Número de série</Label><Input value={f.numero_serie || ""} onChange={(e) => setF({ ...f, numero_serie: e.target.value })} /></div>
+          <div><Label>Data de aquisição</Label><Input type="date" value={f.data_aquisicao || ""} onChange={(e) => setF({ ...f, data_aquisicao: e.target.value })} /></div>
+          <div><Label>Valor de aquisição (R$)</Label><Input type="number" step="0.01" value={f.valor_aquisicao} onChange={(e) => setF({ ...f, valor_aquisicao: e.target.value })} /></div>
+          <div><Label>Próxima manutenção</Label><Input type="date" value={f.proxima_manutencao || ""} onChange={(e) => setF({ ...f, proxima_manutencao: e.target.value })} /></div>
+          <div><Label>Localização</Label><Input value={f.localizacao || ""} onChange={(e) => setF({ ...f, localizacao: e.target.value })} /></div>
+          <div className="md:col-span-2"><Label>Observações</Label><Textarea value={f.observacoes || ""} onChange={(e) => setF({ ...f, observacoes: e.target.value })} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const ManutencaoDialog = ({ equip, open, onOpenChange, onDone }: any) => {
+  const { oficina_id } = useAuth();
+  const [tipo, setTipo] = useState("preventiva");
+  const [descricao, setDescricao] = useState("");
+  const [custo, setCusto] = useState("0");
+  const [data, setData] = useState(new Date().toISOString().slice(0, 10));
+  const [proxima, setProxima] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const submit = async () => {
-    if (!form.nome.trim() || !form.categoria) { toast.error("Preencha nome e categoria"); return; }
     setSaving(true);
-    const payload: any = {
-      oficina_id: oficinaId,
-      nome: form.nome.trim(),
-      categoria: form.categoria,
-      cnpj: form.cnpj || null,
-      telefone: form.telefone || null,
-      email: form.email || null,
-      observacoes: form.observacoes || null,
-    };
-    const { error } = fornecedor
-      ? await supabase.from("fornecedores").update(payload).eq("id", fornecedor.id)
-      : await supabase.from("fornecedores").insert(payload);
+    const { error } = await supabase.from("manutencoes_equipamento").insert({
+      oficina_id: oficina_id!, equipamento_id: equip.id, tipo,
+      descricao: descricao || null, custo: Number(custo) || 0,
+      data_manutencao: data, proxima_manutencao: proxima || null,
+    });
     setSaving(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success(fornecedor ? "Fornecedor atualizado" : "Fornecedor cadastrado");
-    onOpenChange(false);
-    await onSaved();
+    if (error) return toast.error(error.message);
+    toast.success("Manutenção registrada");
+    onDone();
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <DialogHeader><DialogTitle>{fornecedor ? "Editar fornecedor" : "Novo fornecedor"}</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>Registrar manutenção</DialogTitle>
+          <DialogDescription>{equip.nome}</DialogDescription>
+        </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>Nome *</Label>
-            <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
-          </div>
-          <div>
-            <Label>Categoria *</Label>
-            <Select value={form.categoria} onValueChange={(v) => setForm({ ...form, categoria: v })}>
-              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+            <Label>Tipo</Label>
+            <Select value={tipo} onValueChange={setTipo}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {CATEGORIAS_FORN.map((c) => (
-                  <SelectItem key={c} value={c}>{CATEGORIA_FORN_LABELS[c]}</SelectItem>
-                ))}
+                <SelectItem value="preventiva">Preventiva</SelectItem>
+                <SelectItem value="corretiva">Corretiva</SelectItem>
+                <SelectItem value="calibracao">Calibração</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>CNPJ</Label>
-              <Input value={form.cnpj} onChange={(e) => setForm({ ...form, cnpj: maskCnpj(e.target.value) })} placeholder="00.000.000/0000-00" />
-            </div>
-            <div>
-              <Label>Telefone</Label>
-              <Input value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} />
-            </div>
-          </div>
-          <div>
-            <Label>Email</Label>
-            <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </div>
-          <div>
-            <Label>Observações</Label>
-            <Textarea rows={3} value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} />
-          </div>
+          <div><Label>Descrição</Label><Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} /></div>
+          <div><Label>Custo (R$)</Label><Input type="number" step="0.01" value={custo} onChange={(e) => setCusto(e.target.value)} /></div>
+          <div><Label>Data da manutenção</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
+          <div><Label>Próxima manutenção</Label><Input type="date" value={proxima} onChange={(e) => setProxima(e.target.value)} /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? "Salvando…" : "Salvar"}</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? "..." : "Registrar"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
 
-// ═══════════════════════════════════════════════════════════
-// ABA 3 — MOVIMENTAÇÕES
-// ═══════════════════════════════════════════════════════════
-const AbaMovimentacoes = ({ movs, produtos }: { movs: Movimentacao[]; produtos: Produto[] }) => {
-  const [tipoFiltro, setTipoFiltro] = useState("todos");
-  const [busca, setBusca] = useState("");
-  const hoje = new Date();
-  const [periodo, setPeriodo] = useState(() => `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`);
+const ManutHistoricoSheet = ({ equip, open, onOpenChange }: any) => {
+  const [list, setList] = useState<any[]>([]);
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.from("manutencoes_equipamento").select("*")
+        .eq("equipamento_id", equip.id).order("data_manutencao", { ascending: false });
+      setList(data || []);
+    })();
+  }, [equip.id]);
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+        <SheetHeader><SheetTitle>Histórico — {equip.nome}</SheetTitle></SheetHeader>
+        <div className="mt-4 space-y-3">
+          {list.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma manutenção registrada.</p> :
+            list.map((m) => (
+              <div key={m.id} className="rounded-lg border border-border p-3">
+                <div className="flex justify-between">
+                  <Badge>{m.tipo}</Badge>
+                  <span className="text-xs text-muted-foreground">{format(parseISO(m.data_manutencao), "dd/MM/yyyy")}</span>
+                </div>
+                {m.descricao && <p className="mt-2 text-sm">{m.descricao}</p>}
+                <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+                  <span>Custo: {brl(Number(m.custo))}</span>
+                  {m.proxima_manutencao && <span>Próxima: {format(parseISO(m.proxima_manutencao), "dd/MM/yyyy")}</span>}
+                </div>
+              </div>
+            ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+};
 
-  const prodMap = new Map(produtos.map((p) => [p.id, p]));
+const AlterarEstadoDialog = ({ equip, open, onOpenChange, onDone }: any) => {
+  const [estado, setEstado] = useState(equip.estado);
+  const [saving, setSaving] = useState(false);
+  const submit = async () => {
+    setSaving(true);
+    const { error } = await supabase.from("estoque_equipamentos").update({ estado }).eq("id", equip.id);
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success("Estado atualizado");
+    onDone();
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Alterar estado — {equip.nome}</DialogTitle></DialogHeader>
+        <div>
+          <Label>Estado</Label>
+          <Select value={estado} onValueChange={setEstado}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {["novo","bom","regular","manutencao","inativo"].map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={submit} disabled={saving}>Salvar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
 
-  const filtrados = movs.filter((m) => {
-    if (tipoFiltro !== "todos" && m.tipo !== tipoFiltro) return false;
-    if (periodo) {
-      const d = new Date(m.created_at);
-      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      if (k !== periodo) return false;
-    }
-    if (busca) {
-      const p = prodMap.get(m.produto_id);
-      if (!p?.nome.toLowerCase().includes(busca.toLowerCase())) return false;
-    }
-    return true;
-  });
+// ═══════════════════════════════════════════════════════════════
+// SUB-MÓDULO: FORNECEDORES
+// ═══════════════════════════════════════════════════════════════
+const SubFornecedores = ({ onBack }: { onBack: () => void }) => {
+  const { oficina_id } = useAuth();
+  const [items, setItems] = useState<Fornecedor[]>([]);
+  const [counts, setCounts] = useState<Record<string, { insumos: number; pecas: number }>>({});
+  const [search, setSearch] = useState("");
+  const [novoOpen, setNovoOpen] = useState(false);
+  const [editItem, setEditItem] = useState<Fornecedor | null>(null);
 
-  const totalEntradas = filtrados.filter((m) => m.tipo === "entrada").reduce((a, m) => a + Number(m.quantidade) * Number(m.custo_unitario), 0);
-  const totalSaidas = filtrados.filter((m) => m.tipo === "saida" || m.tipo === "perda").reduce((a, m) => a + Number(m.quantidade) * Number(m.custo_unitario), 0);
+  const fetchAll = async () => {
+    if (!oficina_id) return;
+    const [f, i, p] = await Promise.all([
+      supabase.from("fornecedores").select("*").eq("oficina_id", oficina_id).order("nome"),
+      supabase.from("estoque_insumos").select("fornecedor_id").eq("oficina_id", oficina_id).eq("ativo", true),
+      supabase.from("estoque_pecas").select("fornecedor_id").eq("oficina_id", oficina_id).eq("ativo", true),
+    ]);
+    setItems((f.data as Fornecedor[]) || []);
+    const c: Record<string, { insumos: number; pecas: number }> = {};
+    (i.data || []).forEach((x: any) => {
+      if (!x.fornecedor_id) return;
+      c[x.fornecedor_id] = c[x.fornecedor_id] || { insumos: 0, pecas: 0 };
+      c[x.fornecedor_id].insumos++;
+    });
+    (p.data || []).forEach((x: any) => {
+      if (!x.fornecedor_id) return;
+      c[x.fornecedor_id] = c[x.fornecedor_id] || { insumos: 0, pecas: 0 };
+      c[x.fornecedor_id].pecas++;
+    });
+    setCounts(c);
+  };
+  useEffect(() => { fetchAll(); }, [oficina_id]);
 
-  const tipoBadge = (t: string) => {
-    const map: Record<string, string> = {
-      entrada: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-      saida: "bg-red-500/20 text-red-300 border-red-500/40",
-      ajuste: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-      perda: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-    };
-    return <Badge className={map[t]}>{t}</Badge>;
+  const filtered = items.filter((x) =>
+    !search || x.nome.toLowerCase().includes(search.toLowerCase()) ||
+    (x.cnpj || "").includes(search)
+  );
+
+  const tipoLabel: any = { insumos: "Insumos", pecas: "Peças", equipamentos: "Equipamentos", geral: "Geral" };
+
+  const toggleAtivo = async (x: Fornecedor) => {
+    await supabase.from("fornecedores").update({ ativo: !x.ativo }).eq("id", x.id);
+    fetchAll();
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Select value={tipoFiltro} onValueChange={setTipoFiltro}>
-          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos os tipos</SelectItem>
-            <SelectItem value="entrada">Entrada</SelectItem>
-            <SelectItem value="saida">Saída</SelectItem>
-            <SelectItem value="ajuste">Ajuste</SelectItem>
-            <SelectItem value="perda">Perda</SelectItem>
-          </SelectContent>
-        </Select>
-        <Input type="month" className="w-[180px]" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
-        <Input className="max-w-xs" placeholder="Buscar produto…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
+        <Button size="sm" onClick={() => setNovoOpen(true)}><Plus className="mr-2 h-4 w-4" /> Novo fornecedor</Button>
       </div>
-
-      <div className="rounded-xl border border-border bg-card overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Data/hora</TableHead>
-              <TableHead>Produto</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead className="text-right">Qtd</TableHead>
-              <TableHead className="text-right">Custo unit.</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead>Motivo</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtrados.map((m) => {
-              const p = prodMap.get(m.produto_id);
-              return (
-                <TableRow key={m.id}>
-                  <TableCell className="text-xs">{fmtDateTime(m.created_at)}</TableCell>
-                  <TableCell>{p?.nome || "—"}</TableCell>
-                  <TableCell>{tipoBadge(m.tipo)}</TableCell>
-                  <TableCell className="text-right">{Number(m.quantidade)} {p?.unidade}</TableCell>
-                  <TableCell className="text-right">{fmtBRL(Number(m.custo_unitario))}</TableCell>
-                  <TableCell className="text-right">{fmtBRL(Number(m.quantidade) * Number(m.custo_unitario))}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{m.motivo || "—"}</TableCell>
-                </TableRow>
-              );
-            })}
-            {filtrados.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                Nenhuma movimentação no período.
-              </TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
-        {filtrados.length > 0 && (
-          <div className="flex flex-wrap gap-4 border-t border-border px-4 py-3 text-sm">
-            <span><span className="text-muted-foreground">Entradas:</span> <span className="text-emerald-400 font-semibold">{fmtBRL(totalEntradas)}</span></span>
-            <span><span className="text-muted-foreground">Saídas:</span> <span className="text-red-400 font-semibold">{fmtBRL(totalSaidas)}</span></span>
-            <span className="ml-auto"><span className="text-muted-foreground">Variação:</span> <span className="font-semibold">{fmtBRL(totalEntradas - totalSaidas)}</span></span>
-          </div>
-        )}
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold"><Truck className="h-6 w-6" /> Fornecedores</h1>
       </div>
+      <div className="rounded-lg border border-border bg-card p-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Buscar por nome ou CNPJ..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {filtered.length === 0 && <p className="col-span-full text-center text-sm text-muted-foreground py-6">Nenhum fornecedor.</p>}
+        {filtered.map((x) => {
+          const c = counts[x.id] || { insumos: 0, pecas: 0 };
+          return (
+            <Card key={x.id} className={x.ativo ? "" : "opacity-60"}>
+              <CardContent className="p-4 space-y-2">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-bold">{x.nome}</h3>
+                    <Badge variant="outline" className="mt-1">{tipoLabel[x.tipo]}</Badge>
+                  </div>
+                  <Switch checked={x.ativo} onCheckedChange={() => toggleAtivo(x)} />
+                </div>
+                {x.cnpj && <p className="text-xs text-muted-foreground"><Building2 className="mr-1 inline h-3 w-3" />{x.cnpj}</p>}
+                {x.telefone && <a href={`tel:${x.telefone}`} className="block text-xs text-primary"><Phone className="mr-1 inline h-3 w-3" />{x.telefone}</a>}
+                {x.email && <a href={`mailto:${x.email}`} className="block text-xs text-primary truncate"><Mail className="mr-1 inline h-3 w-3" />{x.email}</a>}
+                <p className="text-xs text-muted-foreground">{c.insumos} insumo{c.insumos !== 1 && "s"} · {c.pecas} peça{c.pecas !== 1 && "s"}</p>
+                <Button size="sm" variant="outline" className="w-full" onClick={() => setEditItem(x)}>Editar</Button>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+      {(novoOpen || editItem) && (
+        <FornecedorFormDialog open={true} onOpenChange={(o: boolean) => { if (!o) { setNovoOpen(false); setEditItem(null); } }}
+          item={editItem} onSaved={() => { setNovoOpen(false); setEditItem(null); fetchAll(); }} />
+      )}
     </div>
   );
 };
 
-// ═══════════════════════════════════════════════════════════
-// ABA 4 — PEDIDOS DE COMPRA
-// ═══════════════════════════════════════════════════════════
-type PedidoItem = { produto_id: string; nome: string; quantidade: number; custo_unitario: number };
+const FornecedorFormDialog = ({ open, onOpenChange, item, onSaved }: any) => {
+  const { oficina_id } = useAuth();
+  const [f, setF] = useState<any>(item || {
+    nome: "", tipo: "geral", cnpj: "", telefone: "", email: "", observacoes: "",
+  });
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (!f.nome.trim()) return toast.error("Nome obrigatório");
+    setSaving(true);
+    const payload = {
+      nome: f.nome.trim(), tipo: f.tipo, cnpj: f.cnpj || null,
+      telefone: f.telefone || null, email: f.email || null,
+      observacoes: f.observacoes || null,
+    };
+    const { error } = item
+      ? await supabase.from("fornecedores").update(payload).eq("id", item.id)
+      : await supabase.from("fornecedores").insert({ ...payload, oficina_id: oficina_id! });
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success(item ? "Atualizado" : "Criado");
+    onSaved();
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{item ? "Editar fornecedor" : "Novo fornecedor"}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div><Label>Nome *</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></div>
+          <div>
+            <Label>Tipo *</Label>
+            <Select value={f.tipo} onValueChange={(v) => setF({ ...f, tipo: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="insumos">Insumos</SelectItem>
+                <SelectItem value="pecas">Peças</SelectItem>
+                <SelectItem value="equipamentos">Equipamentos</SelectItem>
+                <SelectItem value="geral">Geral</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>CNPJ</Label><Input value={f.cnpj || ""} onChange={(e) => setF({ ...f, cnpj: e.target.value })} /></div>
+            <div><Label>Telefone</Label><Input value={f.telefone || ""} onChange={(e) => setF({ ...f, telefone: e.target.value })} /></div>
+          </div>
+          <div><Label>E-mail</Label><Input type="email" value={f.email || ""} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
+          <div><Label>Observações</Label><Textarea value={f.observacoes || ""} onChange={(e) => setF({ ...f, observacoes: e.target.value })} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={save} disabled={saving}>{saving ? "..." : "Salvar"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
 
-const AbaPedidos = ({
-  pedidos, fornecedores, produtos, oficinaId, reload,
-}: {
-  pedidos: Pedido[]; fornecedores: Fornecedor[]; produtos: Produto[];
-  oficinaId: string; reload: () => Promise<void>;
-}) => {
-  const [statusF, setStatusF] = useState("todos");
-  const [fornF, setFornF] = useState("todos");
-  const hoje = new Date();
-  const [periodo, setPeriodo] = useState(() => `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`);
+// ═══════════════════════════════════════════════════════════════
+// SUB-MÓDULO: PEDIDOS DE COMPRA
+// ═══════════════════════════════════════════════════════════════
+type PedidoItem = {
+  tipo_item: "insumo" | "peca" | "equipamento";
+  produto_id?: string;
+  nome: string;
+  quantidade: number;
+  custo_unitario: number;
+  // for new equipment
+  categoria?: string;
+};
+
+const SubPedidos = ({ onBack }: { onBack: () => void }) => {
+  const { oficina_id } = useAuth();
+  const [items, setItems] = useState<any[]>([]);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [statusFiltro, setStatusFiltro] = useState("__all__");
+  const [fornFiltro, setFornFiltro] = useState("__all__");
   const [novoOpen, setNovoOpen] = useState(false);
-  const [receber, setReceber] = useState<Pedido | null>(null);
-  const [verPedido, setVerPedido] = useState<Pedido | null>(null);
-  const [cancelar, setCancelar] = useState<Pedido | null>(null);
+  const [recebItem, setRecebItem] = useState<any | null>(null);
 
-  const fornNome = (id: string | null) => fornecedores.find((f) => f.id === id)?.nome || "—";
+  const fetchAll = async () => {
+    if (!oficina_id) return;
+    const [p, f] = await Promise.all([
+      supabase.from("pedidos_compra").select("*").eq("oficina_id", oficina_id).order("created_at", { ascending: false }),
+      supabase.from("fornecedores").select("*").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+    ]);
+    setItems(p.data || []);
+    setFornecedores((f.data as Fornecedor[]) || []);
+  };
+  useEffect(() => { fetchAll(); }, [oficina_id]);
 
-  const filtrados = pedidos.filter((p) => {
-    if (statusF !== "todos" && p.status !== statusF) return false;
-    if (fornF !== "todos" && p.fornecedor_id !== fornF) return false;
-    if (periodo) {
-      const d = new Date(p.created_at);
-      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      if (k !== periodo) return false;
-    }
+  const filtered = items.filter((x) => {
+    if (statusFiltro !== "__all__" && x.status !== statusFiltro) return false;
+    if (fornFiltro !== "__all__" && x.fornecedor_id !== fornFiltro) return false;
     return true;
   });
 
-  const statusBadge = (s: string) => {
-    const map: Record<string, string> = {
-      rascunho: "bg-muted text-muted-foreground",
-      enviado: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-      parcial: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-      recebido: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-      cancelado: "bg-red-500/20 text-red-300 border-red-500/40",
-    };
-    return <Badge className={map[s]}>{s}</Badge>;
-  };
-
-  const marcarEnviado = async (p: Pedido) => {
-    const { error } = await supabase.from("pedidos_compra").update({ status: "enviado" }).eq("id", p.id);
-    if (error) toast.error(error.message); else { toast.success("Pedido marcado como enviado"); await reload(); }
-  };
-
-  const cancelarPedido = async () => {
-    if (!cancelar) return;
-    const { error } = await supabase.from("pedidos_compra").update({ status: "cancelado" }).eq("id", cancelar.id);
-    if (error) toast.error(error.message); else { toast.success("Pedido cancelado"); await reload(); }
-    setCancelar(null);
+  const statusCls: any = {
+    rascunho: "bg-gray-500", enviado: "bg-blue-600", parcial: "bg-amber-500",
+    recebido: "bg-green-600", cancelado: "bg-red-600",
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Select value={statusF} onValueChange={setStatusF}>
-          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
+        <Button size="sm" onClick={() => setNovoOpen(true)}><Plus className="mr-2 h-4 w-4" /> Novo pedido</Button>
+      </div>
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold"><ShoppingCart className="h-6 w-6" /> Pedidos de Compra</h1>
+      </div>
+      <div className="flex flex-wrap gap-3 rounded-lg border border-border bg-card p-3">
+        <Select value={statusFiltro} onValueChange={setStatusFiltro}>
+          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="todos">Todos status</SelectItem>
-            <SelectItem value="rascunho">Rascunho</SelectItem>
-            <SelectItem value="enviado">Enviado</SelectItem>
-            <SelectItem value="parcial">Parcial</SelectItem>
-            <SelectItem value="recebido">Recebido</SelectItem>
-            <SelectItem value="cancelado">Cancelado</SelectItem>
+            <SelectItem value="__all__">Todos status</SelectItem>
+            {Object.keys(statusCls).map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={fornF} onValueChange={setFornF}>
+        <Select value={fornFiltro} onValueChange={setFornFiltro}>
           <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="todos">Todos fornecedores</SelectItem>
+            <SelectItem value="__all__">Todos fornecedores</SelectItem>
             {fornecedores.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input type="month" className="w-[180px]" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
-        <Button className="ml-auto" onClick={() => setNovoOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> Novo pedido
-        </Button>
       </div>
 
-      <div className="rounded-xl border border-border bg-card overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>#Nº</TableHead>
-              <TableHead>Data</TableHead>
-              <TableHead>Fornecedor</TableHead>
-              <TableHead className="text-right">Itens</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-[40px]"></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtrados.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell className="font-mono">#{p.numero}</TableCell>
-                <TableCell>{fmtDate(p.data_pedido)}</TableCell>
-                <TableCell>{fornNome(p.fornecedor_id)}</TableCell>
-                <TableCell className="text-right">{(p.itens || []).length}</TableCell>
-                <TableCell className="text-right">{fmtBRL(Number(p.valor_total))}</TableCell>
-                <TableCell>{statusBadge(p.status)}</TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setVerPedido(p)}>Ver detalhes</DropdownMenuItem>
-                      {p.status === "rascunho" && <DropdownMenuItem onClick={() => marcarEnviado(p)}>Marcar como enviado</DropdownMenuItem>}
-                      {(p.status === "enviado" || p.status === "parcial" || p.status === "rascunho") && (
-                        <DropdownMenuItem onClick={() => setReceber(p)}>Confirmar recebimento</DropdownMenuItem>
+      <Card>
+        <CardContent className="p-0">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+              <tr><th className="p-3">Nº</th><th className="p-3">Data</th><th className="p-3">Fornecedor</th><th className="p-3">Status</th><th className="p-3 text-right">Valor</th><th className="p-3"></th></tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {filtered.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Nenhum pedido.</td></tr>}
+              {filtered.map((p) => {
+                const f = fornecedores.find((x) => x.id === p.fornecedor_id);
+                return (
+                  <tr key={p.id}>
+                    <td className="p-3 font-mono">#{p.numero}</td>
+                    <td className="p-3 text-muted-foreground">{format(parseISO(p.data_pedido), "dd/MM/yyyy")}</td>
+                    <td className="p-3">{f?.nome || "—"}</td>
+                    <td className="p-3"><Badge className={`${statusCls[p.status]} text-white hover:${statusCls[p.status]}`}>{p.status}</Badge></td>
+                    <td className="p-3 text-right font-mono">{brl(Number(p.valor_total))}</td>
+                    <td className="p-3 text-right">
+                      {(p.status === "enviado" || p.status === "rascunho" || p.status === "parcial") && (
+                        <Button size="sm" variant="outline" onClick={() => setRecebItem(p)}>Receber</Button>
                       )}
-                      {p.status !== "cancelado" && p.status !== "recebido" && (
-                        <DropdownMenuItem className="text-destructive" onClick={() => setCancelar(p)}>Cancelar pedido</DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-            {filtrados.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                Nenhum pedido no período.
-              </TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
 
-      {novoOpen && <NovoPedidoDialog open={novoOpen} onOpenChange={setNovoOpen} fornecedores={fornecedores} produtos={produtos} oficinaId={oficinaId} onSaved={reload} />}
-      {receber && <ReceberPedidoDialog pedido={receber} oficinaId={oficinaId} onClose={() => setReceber(null)} onSaved={reload} />}
-      {verPedido && (
-        <Sheet open onOpenChange={(o) => !o && setVerPedido(null)}>
-          <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
-            <SheetHeader><SheetTitle>Pedido #{verPedido.numero}</SheetTitle></SheetHeader>
-            <div className="mt-4 space-y-3 text-sm">
-              <div><span className="text-muted-foreground">Fornecedor:</span> {fornNome(verPedido.fornecedor_id)}</div>
-              <div><span className="text-muted-foreground">Data:</span> {fmtDate(verPedido.data_pedido)}</div>
-              <div><span className="text-muted-foreground">Status:</span> {statusBadge(verPedido.status)}</div>
-              {verPedido.observacoes && <div className="text-muted-foreground whitespace-pre-wrap">{verPedido.observacoes}</div>}
-              <div className="pt-2 border-t border-border">
-                <h4 className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Itens</h4>
-                <Table>
-                  <TableHeader><TableRow><TableHead>Produto</TableHead><TableHead className="text-right">Qtd</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {(verPedido.itens || []).map((it: PedidoItem, i: number) => (
-                      <TableRow key={i}>
-                        <TableCell>{it.nome}</TableCell>
-                        <TableCell className="text-right">{it.quantidade}</TableCell>
-                        <TableCell className="text-right">{fmtBRL(Number(it.quantidade) * Number(it.custo_unitario))}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                <div className="text-right mt-2 font-semibold">Total: {fmtBRL(Number(verPedido.valor_total))}</div>
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
+      {novoOpen && (
+        <PedidoFormDialog open={true} onOpenChange={() => setNovoOpen(false)}
+          fornecedores={fornecedores} onSaved={() => { setNovoOpen(false); fetchAll(); }} />
       )}
-
-      <AlertDialog open={!!cancelar} onOpenChange={(o) => !o && setCancelar(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancelar pedido?</AlertDialogTitle>
-            <AlertDialogDescription>Pedido #{cancelar?.numero} será marcado como cancelado.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
-            <AlertDialogAction onClick={cancelarPedido}>Cancelar pedido</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {recebItem && (
+        <ReceberPedidoDialog pedido={recebItem} open={true} onOpenChange={() => setRecebItem(null)}
+          onDone={() => { setRecebItem(null); fetchAll(); }} />
+      )}
     </div>
   );
 };
 
-const NovoPedidoDialog = ({
-  open, onOpenChange, fornecedores, produtos, oficinaId, onSaved,
-}: {
-  open: boolean; onOpenChange: (o: boolean) => void;
-  fornecedores: Fornecedor[]; produtos: Produto[];
-  oficinaId: string; onSaved: () => Promise<void>;
-}) => {
-  const [step, setStep] = useState<1 | 2>(1);
-  const [forn, setForn] = useState("");
-  const [data, setData] = useState(() => new Date().toISOString().slice(0, 10));
+const PedidoFormDialog = ({ open, onOpenChange, fornecedores, onSaved }: any) => {
+  const { oficina_id } = useAuth();
+  const [step, setStep] = useState(1);
+  const [fornecedor, setFornecedor] = useState("");
+  const [data, setData] = useState(new Date().toISOString().slice(0, 10));
   const [obs, setObs] = useState("");
-  const [itens, setItens] = useState<PedidoItem[]>([]);
+  const [linhas, setLinhas] = useState<PedidoItem[]>([]);
+  const [insumos, setInsumos] = useState<any[]>([]);
+  const [pecas, setPecas] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
 
-  const total = itens.reduce((a, it) => a + Number(it.quantidade) * Number(it.custo_unitario), 0);
+  useEffect(() => {
+    if (!oficina_id) return;
+    (async () => {
+      const [i, p] = await Promise.all([
+        supabase.from("estoque_insumos").select("id,nome,custo_unitario").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+        supabase.from("estoque_pecas").select("id,nome,custo_unitario").eq("oficina_id", oficina_id).eq("ativo", true).order("nome"),
+      ]);
+      setInsumos(i.data || []);
+      setPecas(p.data || []);
+    })();
+  }, [oficina_id]);
 
-  const addItem = () => setItens([...itens, { produto_id: "", nome: "", quantidade: 1, custo_unitario: 0 }]);
-  const upItem = (i: number, patch: Partial<PedidoItem>) => {
-    setItens(itens.map((it, idx) => idx === i ? { ...it, ...patch } : it));
-  };
-  const rmItem = (i: number) => setItens(itens.filter((_, idx) => idx !== i));
+  const addLinha = () => setLinhas([...linhas, { tipo_item: "insumo", nome: "", quantidade: 1, custo_unitario: 0 }]);
+  const updLinha = (i: number, patch: Partial<PedidoItem>) => setLinhas(linhas.map((l, idx) => idx === i ? { ...l, ...patch } : l));
+  const remLinha = (i: number) => setLinhas(linhas.filter((_, idx) => idx !== i));
 
-  const onSelectProd = (i: number, prodId: string) => {
-    const p = produtos.find((x) => x.id === prodId);
-    if (!p) return;
-    upItem(i, { produto_id: p.id, nome: p.nome, custo_unitario: Number(p.custo_unitario) });
-  };
+  const total = linhas.reduce((s, l) => s + (Number(l.quantidade) * Number(l.custo_unitario)), 0);
+  const tipos = new Set(linhas.map((l) => l.tipo_item));
+  const tipoEstoque = tipos.size > 1 ? "misto" : (linhas[0]?.tipo_item || "misto") as any;
 
-  const submit = async () => {
-    const valid = itens.filter((it) => it.produto_id && Number(it.quantidade) > 0);
-    if (valid.length === 0) { toast.error("Adicione ao menos um item"); return; }
+  const save = async () => {
+    if (linhas.length === 0) return toast.error("Adicione ao menos um item");
     setSaving(true);
     const { error } = await supabase.from("pedidos_compra").insert({
-      oficina_id: oficinaId,
-      fornecedor_id: forn || null,
+      oficina_id: oficina_id!,
+      fornecedor_id: fornecedor || null,
+      tipo_estoque: tipoEstoque === "equipamento" ? "equipamento" : tipoEstoque,
+      itens: linhas as any,
+      valor_total: total,
       data_pedido: data,
       observacoes: obs || null,
-      itens: valid as any,
-      valor_total: valid.reduce((a, it) => a + Number(it.quantidade) * Number(it.custo_unitario), 0),
-      status: "rascunho",
+      status: "enviado",
     });
     setSaving(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) return toast.error(error.message);
     toast.success("Pedido criado");
-    onOpenChange(false);
-    await onSaved();
+    onSaved();
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Novo pedido — Passo {step}/2</DialogTitle>
-        </DialogHeader>
+        <DialogHeader><DialogTitle>Novo pedido — Passo {step}/2</DialogTitle></DialogHeader>
         {step === 1 ? (
           <div className="space-y-3">
             <div>
               <Label>Fornecedor</Label>
-              <Select value={forn || "none"} onValueChange={(v) => setForn(v === "none" ? "" : v)}>
-                <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+              <Select value={fornecedor || "__none__"} onValueChange={(v) => setFornecedor(v === "__none__" ? "" : v)}>
+                <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">— Nenhum —</SelectItem>
-                  {fornecedores.filter((f) => f.ativo).map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                  <SelectItem value="__none__">Sem fornecedor</SelectItem>
+                  {fornecedores.map((x: Fornecedor) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Data do pedido</Label>
-              <Input type="date" value={data} onChange={(e) => setData(e.target.value)} />
-            </div>
-            <div>
-              <Label>Observações</Label>
-              <Textarea rows={3} value={obs} onChange={(e) => setObs(e.target.value)} />
-            </div>
+            <div><Label>Data do pedido</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
+            <div><Label>Observações</Label><Textarea value={obs} onChange={(e) => setObs(e.target.value)} /></div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+              <Button onClick={() => setStep(2)}>Próximo</Button>
+            </DialogFooter>
           </div>
         ) : (
           <div className="space-y-3">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Produto</TableHead>
-                  <TableHead className="w-[100px]">Qtd</TableHead>
-                  <TableHead className="w-[140px]">Custo unit.</TableHead>
-                  <TableHead className="w-[120px] text-right">Total</TableHead>
-                  <TableHead className="w-[40px]"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {itens.map((it, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <Select value={it.produto_id} onValueChange={(v) => onSelectProd(i, v)}>
-                        <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                        <SelectContent>
-                          {produtos.filter((p) => p.ativo).map((p) => <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>)}
-                        </SelectContent>
+            {linhas.map((l, i) => (
+              <div key={i} className="rounded-lg border border-border p-3 space-y-2">
+                <div className="grid gap-2 md:grid-cols-4">
+                  <Select value={l.tipo_item} onValueChange={(v) => updLinha(i, { tipo_item: v as any, produto_id: undefined, nome: "" })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="insumo">Insumo</SelectItem>
+                      <SelectItem value="peca">Peça</SelectItem>
+                      <SelectItem value="equipamento">Equipamento</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {l.tipo_item === "equipamento" ? (
+                    <>
+                      <Input className="md:col-span-2" placeholder="Nome do novo equipamento" value={l.nome} onChange={(e) => updLinha(i, { nome: e.target.value })} />
+                      <Select value={l.categoria || "outro_equipamento"} onValueChange={(v) => updLinha(i, { categoria: v })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{Object.entries(EQUIP_CATS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
                       </Select>
-                    </TableCell>
-                    <TableCell><Input type="number" step="0.01" value={it.quantidade} onChange={(e) => upItem(i, { quantidade: Number(e.target.value) })} /></TableCell>
-                    <TableCell><Input type="number" step="0.01" value={it.custo_unitario} onChange={(e) => upItem(i, { custo_unitario: Number(e.target.value) })} /></TableCell>
-                    <TableCell className="text-right">{fmtBRL(Number(it.quantidade) * Number(it.custo_unitario))}</TableCell>
-                    <TableCell><Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => rmItem(i)}><Trash2 className="h-4 w-4" /></Button></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <Button variant="outline" size="sm" onClick={addItem}><Plus className="h-4 w-4 mr-1" /> Adicionar item</Button>
-            <div className="text-right text-lg font-bold">Total: {fmtBRL(total)}</div>
+                    </>
+                  ) : (
+                    <Select value={l.produto_id || ""} onValueChange={(v) => {
+                      const list = l.tipo_item === "insumo" ? insumos : pecas;
+                      const prod = list.find((x: any) => x.id === v);
+                      updLinha(i, { produto_id: v, nome: prod?.nome || "", custo_unitario: Number(prod?.custo_unitario) || 0 });
+                    }}>
+                      <SelectTrigger className="md:col-span-3"><SelectValue placeholder="Selecionar produto" /></SelectTrigger>
+                      <SelectContent>
+                        {(l.tipo_item === "insumo" ? insumos : pecas).map((x: any) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+                <div className="grid gap-2 md:grid-cols-3">
+                  <div><Label className="text-xs">Quantidade</Label><Input type="number" step="0.01" value={l.quantidade} onChange={(e) => updLinha(i, { quantidade: Number(e.target.value) })} /></div>
+                  <div><Label className="text-xs">Custo unitário</Label><Input type="number" step="0.01" value={l.custo_unitario} onChange={(e) => updLinha(i, { custo_unitario: Number(e.target.value) })} /></div>
+                  <div className="flex items-end"><Button variant="outline" size="sm" onClick={() => remLinha(i)}>Remover</Button></div>
+                </div>
+              </div>
+            ))}
+            <Button variant="outline" size="sm" onClick={addLinha}><Plus className="mr-2 h-4 w-4" /> Adicionar item</Button>
+            <div className="text-right text-lg font-bold">Total: {brl(total)}</div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setStep(1)}>Voltar</Button>
+              <Button onClick={save} disabled={saving || linhas.length === 0}>{saving ? "..." : "Criar pedido"}</Button>
+            </DialogFooter>
           </div>
         )}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          {step === 1 ? (
-            <Button onClick={() => setStep(2)}>Próximo →</Button>
-          ) : (
-            <>
-              <Button variant="outline" onClick={() => setStep(1)}>← Voltar</Button>
-              <Button onClick={submit} disabled={saving}>{saving ? "Salvando…" : "Salvar pedido"}</Button>
-            </>
-          )}
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
 
-const ReceberPedidoDialog = ({
-  pedido, oficinaId, onClose, onSaved,
-}: {
-  pedido: Pedido; oficinaId: string;
-  onClose: () => void; onSaved: () => Promise<void>;
-}) => {
-  const [qtds, setQtds] = useState<number[]>(() => (pedido.itens || []).map((it: PedidoItem) => Number(it.quantidade)));
+const ReceberPedidoDialog = ({ pedido, open, onOpenChange, onDone }: any) => {
+  const { oficina_id } = useAuth();
   const [saving, setSaving] = useState(false);
 
-  const submit = async () => {
+  const receber = async () => {
     setSaving(true);
-    const itens = pedido.itens || [];
-    let totalRecebido = 0, totalEsperado = 0;
-    const inserts = [];
-    for (let i = 0; i < itens.length; i++) {
-      const it = itens[i] as PedidoItem;
-      const q = Number(qtds[i]) || 0;
-      totalRecebido += q;
-      totalEsperado += Number(it.quantidade);
-      if (q > 0) {
-        inserts.push({
-          oficina_id: oficinaId,
-          produto_id: it.produto_id,
-          tipo: "entrada",
-          quantidade: q,
-          custo_unitario: Number(it.custo_unitario),
-          motivo: `Recebimento pedido #${pedido.numero}`,
+    const itens: PedidoItem[] = (pedido.itens || []) as any;
+    for (const it of itens) {
+      if (it.tipo_item === "insumo" && it.produto_id) {
+        await supabase.from("movimentacoes_estoque").insert({
+          oficina_id: oficina_id!, tipo_estoque: "insumo", produto_id: it.produto_id,
+          tipo: "entrada", quantidade: it.quantidade,
+          custo_unitario: it.custo_unitario, motivo: `Pedido #${pedido.numero}`,
+        });
+        await supabase.from("estoque_insumos").update({ custo_unitario: it.custo_unitario }).eq("id", it.produto_id);
+      } else if (it.tipo_item === "peca" && it.produto_id) {
+        await supabase.from("movimentacoes_estoque").insert({
+          oficina_id: oficina_id!, tipo_estoque: "peca", produto_id: it.produto_id,
+          tipo: "entrada", quantidade: it.quantidade,
+          custo_unitario: it.custo_unitario, motivo: `Pedido #${pedido.numero}`,
+        });
+        await supabase.from("estoque_pecas").update({ custo_unitario: it.custo_unitario }).eq("id", it.produto_id);
+      } else if (it.tipo_item === "equipamento") {
+        await supabase.from("estoque_equipamentos").insert({
+          oficina_id: oficina_id!, nome: it.nome,
+          categoria: (it.categoria as any) || "outro_equipamento",
+          fornecedor_id: pedido.fornecedor_id,
+          valor_aquisicao: it.custo_unitario, estado: "novo",
+          data_aquisicao: new Date().toISOString().slice(0, 10),
         });
       }
     }
-    if (inserts.length > 0) {
-      const { error } = await supabase.from("movimentacoes_estoque").insert(inserts);
-      if (error) { setSaving(false); toast.error(error.message); return; }
-    }
-    const novoStatus = totalRecebido >= totalEsperado ? "recebido" : "parcial";
-    const { error: e2 } = await supabase.from("pedidos_compra")
-      .update({ status: novoStatus, data_recebimento: new Date().toISOString().slice(0, 10) })
-      .eq("id", pedido.id);
+    await supabase.from("pedidos_compra").update({
+      status: "recebido", data_recebimento: new Date().toISOString().slice(0, 10),
+    }).eq("id", pedido.id);
     setSaving(false);
-    if (e2) { toast.error(e2.message); return; }
-    toast.success(novoStatus === "recebido" ? "Recebimento confirmado!" : "Recebimento parcial registrado");
-    onClose();
-    await onSaved();
+    toast.success("Pedido recebido — estoque atualizado");
+    onDone();
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>Confirmar recebimento — Pedido #{pedido.numero}</DialogTitle>
-          <DialogDescription>Ajuste a quantidade recebida de cada item (pode ser parcial).</DialogDescription>
+          <DialogTitle>Receber pedido #{pedido.numero}</DialogTitle>
+          <DialogDescription>
+            Confirmar a entrada de {(pedido.itens || []).length} item(ns) no estoque.
+          </DialogDescription>
         </DialogHeader>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Produto</TableHead>
-              <TableHead className="text-right">Pedido</TableHead>
-              <TableHead className="w-[140px]">Recebido</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {(pedido.itens || []).map((it: PedidoItem, i: number) => (
-              <TableRow key={i}>
-                <TableCell>{it.nome}</TableCell>
-                <TableCell className="text-right">{Number(it.quantidade)}</TableCell>
-                <TableCell>
-                  <Input type="number" step="0.01" value={qtds[i]}
-                    onChange={(e) => setQtds(qtds.map((q, idx) => idx === i ? Number(e.target.value) : q))} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <ul className="space-y-1 text-sm">
+          {(pedido.itens || []).map((it: PedidoItem, i: number) => (
+            <li key={i} className="flex justify-between border-b border-border py-1">
+              <span>{it.nome} <Badge variant="outline">{it.tipo_item}</Badge></span>
+              <span className="font-mono">{it.quantidade} × {brl(it.custo_unitario)}</span>
+            </li>
+          ))}
+        </ul>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? "Salvando…" : "Confirmar"}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={receber} disabled={saving}>{saving ? "Processando..." : "Confirmar recebimento"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
