@@ -400,26 +400,6 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
         </div>
       )}
 
-      {/* Pipeline cards (filters) */}
-      <div className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <PipelineChip
-          label="Todos"
-          count={orcamentos.length}
-          active={filterStatus === "todos"}
-          onClick={() => setFilterStatus("todos")}
-        />
-        {Object.keys(STATUS_LABELS).map((k) => (
-          <PipelineChip
-            key={k}
-            label={STATUS_LABELS[k].label}
-            count={counts[k] || 0}
-            active={filterStatus === k}
-            onClick={() => setFilterStatus(k)}
-            color={STATUS_LABELS[k].cls}
-          />
-        ))}
-      </div>
-
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
