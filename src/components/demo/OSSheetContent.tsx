@@ -580,6 +580,26 @@ const OSSheetContent = ({ os, onClose }: Props) => {
     if (!tel) return null;
     return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
   }
+
+  function buildWhatsappEntregaAvaliacao() {
+    const nome = os.clientes?.nome || "";
+    const marca = os.veiculos?.marca || "";
+    const modelo = os.veiculos?.modelo || "";
+    const placa = os.veiculos?.placa || "";
+    const tel = os.clientes?.telefone?.replace(/\D/g, "") || "";
+    const msg =
+      `Ola, ${nome}!\n\n` +
+      `O servico do seu *${marca} ${modelo} - ${placa}* ` +
+      `foi concluido com sucesso!\n\n` +
+      `Pode vir buscar seu veiculo. Estamos te esperando aqui na *${oficinaNome}*.\n\n` +
+      `Sua opiniao e muito importante pra nos. ` +
+      `Leva so 30 segundos — avalie nosso atendimento:\n\n` +
+      `${avaliacaoUrl}\n\n` +
+      `Obrigado pela preferencia!`;
+    if (!tel) return null;
+    return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
+  }
+
   const fotosEntradaUrls = (os.fotos_entrada as string[] | null) || [];
   const fotosSaidaUrls = (os.fotos_saida as string[] | null) || [];
 
@@ -1124,7 +1144,7 @@ const OSSheetContent = ({ os, onClose }: Props) => {
                 </div>
 
                 <a
-                  href={buildWhatsappPronto() || "#"}
+                  href={buildWhatsappEntregaAvaliacao() || "#"}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={async () => {
@@ -1156,7 +1176,7 @@ const OSSheetContent = ({ os, onClose }: Props) => {
                       <path d="M12 0C5.373 0 0 5.373 0 12c0 2.125.555 4.122 1.523 5.855L0 24l6.337-1.501A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.885 0-3.652-.52-5.166-1.427l-.371-.22-3.762.891.948-3.658-.242-.38A9.944 9.944 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z" />
                     </svg>
                   )}
-                  {prontoEnviado ? "Aviso enviado" : "Avisar cliente: veículo pronto"}
+                  {prontoEnviado ? "Aviso enviado" : "Avisar cliente + link de avaliacao"}
                 </a>
 
                 <button
