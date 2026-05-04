@@ -119,7 +119,14 @@ const OSSheetContent = ({ os, onClose }: Props) => {
       toast.success("Link de pagamento gerado!");
       queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
     } catch (err: any) {
-      toast.error(err.message || "Erro ao gerar link");
+      console.error("Erro gerar link pagamento:", err);
+      toast.error(
+        err.message?.includes("credentials") || err.message?.includes("access_token")
+          ? "Mercado Pago não configurado. Verifique as credenciais nos secrets."
+          : err.message?.includes("valor")
+            ? "OS sem valor definido. Adicione o valor antes de gerar o link."
+            : err.message || "Erro ao gerar link de pagamento."
+      );
     } finally {
       setGeneratingMp(false);
     }
