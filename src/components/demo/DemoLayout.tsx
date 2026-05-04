@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   CalendarClock,
   FileBarChart2,
+  Package,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -41,6 +42,7 @@ const baseNavItems = [
   { icon: UserRound, label: "Clientes", key: "clientes" },
   { icon: Wrench, label: "Serviços", key: "servicos" },
   { icon: Users, label: "Colaboradores", key: "colaboradores" },
+  { icon: Package, label: "Estoque", key: "estoque" },
   { icon: Calendar, label: "Agenda", key: "agenda" },
   { icon: Car, label: "Veículos", key: "veiculos" },
   { icon: DollarSign, label: "Financeiro", key: "financeiro" },

@@ -14,6 +14,7 @@ import DemoTreinamentos from "@/components/demo/DemoTreinamentos";
 import DemoConfig from "@/components/demo/DemoConfig";
 import DemoPatio from "@/components/demo/DemoPatio";
 import DemoAnalytics from "@/components/demo/DemoAnalytics";
+import DemoEstoque from "@/components/demo/DemoEstoque";
 import OnboardingChecklist from "@/components/demo/OnboardingChecklist";
 
 const pages: Record<string, React.ComponentType<any>> = {
@@ -30,6 +31,7 @@ const pages: Record<string, React.ComponentType<any>> = {
   config: DemoConfig,
   patio: DemoPatio,
   analytics: DemoAnalytics,
+  estoque: DemoEstoque,
 };
 
 const OPERADOR_BLOCKED = new Set(["financeiro", "config"]);
