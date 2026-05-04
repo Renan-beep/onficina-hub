@@ -1144,7 +1144,7 @@ const OSSheetContent = ({ os, onClose }: Props) => {
                 </div>
 
                 <a
-                  href={buildWhatsappPronto() || "#"}
+                  href={buildWhatsappEntregaAvaliacao() || "#"}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={async () => {
