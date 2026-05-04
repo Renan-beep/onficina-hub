@@ -838,10 +838,10 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                 <div className="pt-2">
                   <button
                     onClick={() => avancarEtapa("pagamento", "Atendimento finalizado → Pagamento")}
-                    disabled={!allServicosCompleted}
+                    disabled={!allServicosCompleted || avancando}
                     className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
-                    Finalizar atendimento → Pagamento
+                    {avancando ? "Aguarde..." : "Finalizar atendimento → Pagamento"}
                   </button>
                   {!allServicosCompleted && (
                     <p className="mt-2 text-xs text-yellow-400">Conclua todos os serviços antes de avançar.</p>
