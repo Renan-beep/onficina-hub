@@ -76,32 +76,21 @@ const TecnicoOS = () => {
     toast.success("Serviço iniciado");
   }
 
-  async function concluirEtapa(srv: any) {
-    const etapas = (srv.etapas_snapshot as string[]) || [];
-    const novaEtapa = srv.etapa_atual + 1;
-    const finalizarServico = etapas.length === 0 || novaEtapa >= etapas.length;
-
+  async function concluirServico(srvId: string) {
     const { error } = await supabase
       .from("os_servicos")
-      .update(
-        finalizarServico
-          ? {
-              etapa_atual: etapas.length === 0 ? 1 : novaEtapa,
-              status: "concluido",
-              concluido_em: new Date().toISOString(),
-            }
-          : { etapa_atual: novaEtapa }
-      )
-      .eq("id", srv.id);
-
+      .update({
+        status: "concluido",
+        etapa_atual: 999,
+        concluido_em: new Date().toISOString(),
+      })
+      .eq("id", srvId);
     if (error) {
-      console.error("Erro ao concluir etapa:", error);
-      toast.error("Erro ao atualizar. Tente novamente.");
+      toast.error("Erro ao concluir. Tente novamente.");
       return;
     }
-
     await queryClient.refetchQueries({ queryKey: ["tecnico-os", osId] });
-    toast.success(finalizarServico ? "Serviço concluído!" : `Etapa ${novaEtapa} concluída`);
+    toast.success("Servico concluido!");
   }
 
   if (isLoading) {
