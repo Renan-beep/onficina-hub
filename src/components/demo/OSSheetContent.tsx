@@ -580,6 +580,26 @@ const OSSheetContent = ({ os, onClose }: Props) => {
     if (!tel) return null;
     return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
   }
+
+  function buildWhatsappEntregaAvaliacao() {
+    const nome = os.clientes?.nome || "";
+    const marca = os.veiculos?.marca || "";
+    const modelo = os.veiculos?.modelo || "";
+    const placa = os.veiculos?.placa || "";
+    const tel = os.clientes?.telefone?.replace(/\D/g, "") || "";
+    const msg =
+      `Ola, ${nome}!\n\n` +
+      `O servico do seu *${marca} ${modelo} - ${placa}* ` +
+      `foi concluido com sucesso!\n\n` +
+      `Pode vir buscar seu veiculo. Estamos te esperando aqui na *${oficinaNome}*.\n\n` +
+      `Sua opiniao e muito importante pra nos. ` +
+      `Leva so 30 segundos — avalie nosso atendimento:\n\n` +
+      `${avaliacaoUrl}\n\n` +
+      `Obrigado pela preferencia!`;
+    if (!tel) return null;
+    return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
+  }
+
   const fotosEntradaUrls = (os.fotos_entrada as string[] | null) || [];
   const fotosSaidaUrls = (os.fotos_saida as string[] | null) || [];
 
