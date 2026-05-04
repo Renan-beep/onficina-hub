@@ -879,15 +879,48 @@ const DemoConfig = () => {
         {/* Pagamentos online — Mercado Pago */}
         <div hidden={section !== "pagamentos"}>
           <div className="rounded-lg border border-border p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-primary" />
-              <h3 className="text-sm font-medium text-foreground">Conta Mercado Pago</h3>
-              {mpToken && (
-                <span className="ml-auto rounded-full bg-green-900/30 px-2 py-0.5 text-[11px] font-medium text-green-400">
-                  Conectada
-                </span>
-              )}
-            </div>
+            {(() => {
+              const t = mpToken.trim();
+              const isProd = t.startsWith("APP_USR-");
+              const isTest = t.startsWith("TEST-");
+              const isValid = isProd || isTest;
+              return (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Wallet className="h-4 w-4 text-primary" />
+                    <h3 className="text-sm font-medium text-foreground">Conta Mercado Pago</h3>
+                    {t && isProd && (
+                      <span className="ml-auto rounded-full bg-green-900/30 px-2 py-0.5 text-[11px] font-medium text-green-400">
+                        Produção reconhecida
+                      </span>
+                    )}
+                    {t && isTest && (
+                      <span className="ml-auto rounded-full bg-amber-900/30 px-2 py-0.5 text-[11px] font-medium text-amber-400">
+                        Modo de teste
+                      </span>
+                    )}
+                    {t && !isValid && (
+                      <span className="ml-auto rounded-full bg-red-900/30 px-2 py-0.5 text-[11px] font-medium text-red-400">
+                        Token inválido
+                      </span>
+                    )}
+                  </div>
+
+                  {!t && (
+                    <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+                      ⚠️ Nenhum token configurado. Sem isso, os botões de “Gerar link de pagamento”
+                      na OS não funcionam. Cole seu Access Token abaixo para ativar.
+                    </div>
+                  )}
+                  {t && !isValid && (
+                    <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+                      O token não começa com <code>APP_USR-</code> nem <code>TEST-</code>. Verifique
+                      se você copiou o <strong>Access Token</strong> correto (e não a Public Key).
+                    </div>
+                  )}
+                </>
+              );
+            })()}
             <p className="text-xs text-muted-foreground">
               Conecte sua conta Mercado Pago para receber pagamentos online por PIX ou cartão.
               Os valores caem direto na sua conta. Pegue suas credenciais em{" "}
