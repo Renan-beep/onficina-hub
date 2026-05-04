@@ -219,47 +219,66 @@ const OSSheetContent = ({ os, onClose }: Props) => {
   }
 
   async function avancarEtapa(stageNovo: string, descricao: string, extra?: Record<string, any>) {
-    const updateData: any = { stage: stageNovo, ...extra };
-    await supabase.from("ordens_servico").update(updateData).eq("id", os.id);
-    await supabase.from("os_movimentacoes").insert({
-      os_id: os.id,
-      stage_anterior: os.stage,
-      stage_novo: stageNovo,
-      descricao,
-    });
+    if (avancando) return;
+    setAvancando(true);
+    try {
+      const updateData: any = { stage: stageNovo, ...extra };
+      await supabase.from("ordens_servico").update(updateData).eq("id", os.id);
 
-    // Ao entrar em atendimento, criar/atualizar agendamento na agenda
-    if (stageNovo === "em_atendimento") {
-      const prazo = extra?.prazo_estimado ?? os.prazo_estimado;
-      if (prazo) {
-        await supabase.from("agendamentos").upsert(
-          {
-            oficina_id: os.oficina_id,
-            os_id: os.id,
-            data_entrada: new Date(os.created_at).toISOString().split("T")[0],
-            data_prevista_saida: new Date(prazo).toISOString().split("T")[0],
-            cliente_nome: os.clientes?.nome ?? null,
-            veiculo_placa: os.veiculos?.placa ?? null,
-            status: "em_andamento",
-          } as any,
-          { onConflict: "os_id" },
-        );
+      // Verificar se já existe movimentação igual nos últimos 5 segundos para evitar duplicatas
+      const cincoSegAtras = new Date(Date.now() - 5000).toISOString();
+      const { data: existing } = await supabase
+        .from("os_movimentacoes")
+        .select("id")
+        .eq("os_id", os.id)
+        .eq("stage_novo", stageNovo)
+        .gte("created_at", cincoSegAtras)
+        .limit(1);
+
+      if (!existing || existing.length === 0) {
+        await supabase.from("os_movimentacoes").insert({
+          os_id: os.id,
+          stage_anterior: os.stage,
+          stage_novo: stageNovo,
+          descricao,
+        });
+      }
+
+      // Ao entrar em atendimento, criar/atualizar agendamento na agenda
+      if (stageNovo === "em_atendimento") {
+        const prazo = extra?.prazo_estimado ?? os.prazo_estimado;
+        if (prazo) {
+          await supabase.from("agendamentos").upsert(
+            {
+              oficina_id: os.oficina_id,
+              os_id: os.id,
+              data_entrada: new Date(os.created_at).toISOString().split("T")[0],
+              data_prevista_saida: new Date(prazo).toISOString().split("T")[0],
+              cliente_nome: os.clientes?.nome ?? null,
+              veiculo_placa: os.veiculos?.placa ?? null,
+              status: "em_andamento",
+            } as any,
+            { onConflict: "os_id" },
+          );
+          queryClient.invalidateQueries({ queryKey: ["agendamentos"] });
+        }
+      }
+
+      // Ao finalizar, marcar agendamento como concluído
+      if (stageNovo === "finalizado") {
+        await supabase
+          .from("agendamentos")
+          .update({ status: "concluido" } as any)
+          .eq("os_id", os.id);
         queryClient.invalidateQueries({ queryKey: ["agendamentos"] });
       }
-    }
 
-    // Ao finalizar, marcar agendamento como concluído
-    if (stageNovo === "finalizado") {
-      await supabase
-        .from("agendamentos")
-        .update({ status: "concluido" } as any)
-        .eq("os_id", os.id);
-      queryClient.invalidateQueries({ queryKey: ["agendamentos"] });
+      queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
+      queryClient.invalidateQueries({ queryKey: ["os_movimentacoes", os.id] });
+      toast.success(descricao);
+    } finally {
+      setAvancando(false);
     }
-
-    queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
-    queryClient.invalidateQueries({ queryKey: ["os_movimentacoes", os.id] });
-    toast.success(descricao);
   }
 
   async function recusarOS() {
