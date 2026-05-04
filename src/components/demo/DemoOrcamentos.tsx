@@ -526,7 +526,7 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
                           Aprovar manualmente
                         </button>
                       )}
-
+                      {o.status === "aprovado" && (
                         <button
                           type="button"
                           disabled={!!o.os_id || creatingOsId === o.id}
