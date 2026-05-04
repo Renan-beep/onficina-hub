@@ -144,6 +144,7 @@ const OSSheetContent = ({ os, onClose }: Props) => {
   const [avaliacaoDialogOpen, setAvaliacaoDialogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [avancando, setAvancando] = useState(false);
 
   async function handleDeleteOS() {
     setDeleting(true);
