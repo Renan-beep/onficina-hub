@@ -144,6 +144,7 @@ const OSSheetContent = ({ os, onClose }: Props) => {
   const [avaliacaoDialogOpen, setAvaliacaoDialogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [avancando, setAvancando] = useState(false);
 
   async function handleDeleteOS() {
     setDeleting(true);
@@ -218,47 +219,66 @@ const OSSheetContent = ({ os, onClose }: Props) => {
   }
 
   async function avancarEtapa(stageNovo: string, descricao: string, extra?: Record<string, any>) {
-    const updateData: any = { stage: stageNovo, ...extra };
-    await supabase.from("ordens_servico").update(updateData).eq("id", os.id);
-    await supabase.from("os_movimentacoes").insert({
-      os_id: os.id,
-      stage_anterior: os.stage,
-      stage_novo: stageNovo,
-      descricao,
-    });
+    if (avancando) return;
+    setAvancando(true);
+    try {
+      const updateData: any = { stage: stageNovo, ...extra };
+      await supabase.from("ordens_servico").update(updateData).eq("id", os.id);
 
-    // Ao entrar em atendimento, criar/atualizar agendamento na agenda
-    if (stageNovo === "em_atendimento") {
-      const prazo = extra?.prazo_estimado ?? os.prazo_estimado;
-      if (prazo) {
-        await supabase.from("agendamentos").upsert(
-          {
-            oficina_id: os.oficina_id,
-            os_id: os.id,
-            data_entrada: new Date(os.created_at).toISOString().split("T")[0],
-            data_prevista_saida: new Date(prazo).toISOString().split("T")[0],
-            cliente_nome: os.clientes?.nome ?? null,
-            veiculo_placa: os.veiculos?.placa ?? null,
-            status: "em_andamento",
-          } as any,
-          { onConflict: "os_id" },
-        );
+      // Verificar se já existe movimentação igual nos últimos 5 segundos para evitar duplicatas
+      const cincoSegAtras = new Date(Date.now() - 5000).toISOString();
+      const { data: existing } = await supabase
+        .from("os_movimentacoes")
+        .select("id")
+        .eq("os_id", os.id)
+        .eq("stage_novo", stageNovo)
+        .gte("created_at", cincoSegAtras)
+        .limit(1);
+
+      if (!existing || existing.length === 0) {
+        await supabase.from("os_movimentacoes").insert({
+          os_id: os.id,
+          stage_anterior: os.stage,
+          stage_novo: stageNovo,
+          descricao,
+        });
+      }
+
+      // Ao entrar em atendimento, criar/atualizar agendamento na agenda
+      if (stageNovo === "em_atendimento") {
+        const prazo = extra?.prazo_estimado ?? os.prazo_estimado;
+        if (prazo) {
+          await supabase.from("agendamentos").upsert(
+            {
+              oficina_id: os.oficina_id,
+              os_id: os.id,
+              data_entrada: new Date(os.created_at).toISOString().split("T")[0],
+              data_prevista_saida: new Date(prazo).toISOString().split("T")[0],
+              cliente_nome: os.clientes?.nome ?? null,
+              veiculo_placa: os.veiculos?.placa ?? null,
+              status: "em_andamento",
+            } as any,
+            { onConflict: "os_id" },
+          );
+          queryClient.invalidateQueries({ queryKey: ["agendamentos"] });
+        }
+      }
+
+      // Ao finalizar, marcar agendamento como concluído
+      if (stageNovo === "finalizado") {
+        await supabase
+          .from("agendamentos")
+          .update({ status: "concluido" } as any)
+          .eq("os_id", os.id);
         queryClient.invalidateQueries({ queryKey: ["agendamentos"] });
       }
-    }
 
-    // Ao finalizar, marcar agendamento como concluído
-    if (stageNovo === "finalizado") {
-      await supabase
-        .from("agendamentos")
-        .update({ status: "concluido" } as any)
-        .eq("os_id", os.id);
-      queryClient.invalidateQueries({ queryKey: ["agendamentos"] });
+      queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
+      queryClient.invalidateQueries({ queryKey: ["os_movimentacoes", os.id] });
+      toast.success(descricao);
+    } finally {
+      setAvancando(false);
     }
-
-    queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
-    queryClient.invalidateQueries({ queryKey: ["os_movimentacoes", os.id] });
-    toast.success(descricao);
   }
 
   async function recusarOS() {
@@ -665,9 +685,10 @@ Obrigado pela preferência! Até a próxima. 🙏`;
               <div className="space-y-4">
                 <button
                   onClick={() => avancarEtapa("aguardando_carro", "OS confirmada → Aguardando entrada")}
-                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all"
+                  disabled={avancando}
+                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Confirmar OS → Aguardando entrada
+                  {avancando ? "Aguarde..." : "Confirmar OS → Aguardando entrada"}
                 </button>
                 <RecusarButton motivoRecusa={motivoRecusa} setMotivoRecusa={setMotivoRecusa} onRecusar={recusarOS} />
               </div>
@@ -688,9 +709,10 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                 </div>
                 <button
                   onClick={() => avancarEtapa("em_atendimento", "Carro chegou → Em atendimento")}
-                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all"
+                  disabled={avancando}
+                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Confirmar chegada → Em atendimento
+                  {avancando ? "Aguarde..." : "Confirmar chegada → Em atendimento"}
                 </button>
                 <RecusarButton motivoRecusa={motivoRecusa} setMotivoRecusa={setMotivoRecusa} onRecusar={recusarOS} />
               </div>
@@ -816,10 +838,10 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                 <div className="pt-2">
                   <button
                     onClick={() => avancarEtapa("pagamento", "Atendimento finalizado → Pagamento")}
-                    disabled={!allServicosCompleted}
+                    disabled={!allServicosCompleted || avancando}
                     className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
-                    Finalizar atendimento → Pagamento
+                    {avancando ? "Aguarde..." : "Finalizar atendimento → Pagamento"}
                   </button>
                   {!allServicosCompleted && (
                     <p className="mt-2 text-xs text-yellow-400">Conclua todos os serviços antes de avançar.</p>
@@ -964,7 +986,7 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                 </div>
 
                 <button
-                  disabled={!pagamentoForma}
+                  disabled={!pagamentoForma || avancando}
                   onClick={() =>
                     avancarEtapa("entrega", `Pagamento confirmado (${pagamentoForma})`, {
                       pagamento_forma: pagamentoForma,
@@ -974,7 +996,7 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                   }
                   className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
-                  <CreditCard className="mr-2 inline h-4 w-4" /> Confirmar pagamento → Entrega
+                  <CreditCard className="mr-2 inline h-4 w-4" /> {avancando ? "Aguarde..." : "Confirmar pagamento → Entrega"}
                 </button>
                 <RecusarButton motivoRecusa={motivoRecusa} setMotivoRecusa={setMotivoRecusa} onRecusar={recusarOS} />
               </div>
@@ -1116,9 +1138,10 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                     await avancarEtapa("finalizado", "Veículo entregue ao cliente");
                     setAvaliacaoDialogOpen(true);
                   }}
-                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all"
+                  disabled={avancando}
+                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Truck className="mr-2 inline h-4 w-4" /> Confirmar entrega → Finalizado
+                  <Truck className="mr-2 inline h-4 w-4" /> {avancando ? "Aguarde..." : "Confirmar entrega → Finalizado"}
                 </button>
               </div>
             )}
