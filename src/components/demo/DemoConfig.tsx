@@ -264,6 +264,9 @@ const DemoConfig = () => {
     }
     toast.success(token ? "Mercado Pago conectado!" : "Credenciais removidas.");
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
+  }
+
+  function slugify(v: string) {
     return v
       .toLowerCase()
       .normalize("NFD")
