@@ -508,7 +508,25 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
                           </button>
                         );
                       })()}
-                      {o.status === "aprovado" && (
+                      {(o.status === "enviado" || o.status === "aguardando" || o.status === "rascunho") && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await supabase
+                              .from("orcamentos")
+                              .update({ status: "aprovado", aprovado_em: new Date().toISOString() })
+                              .eq("id", o.id);
+                            qc.invalidateQueries({ queryKey: ["orcamentos"] });
+                            toast.success("Orçamento aprovado manualmente.");
+                          }}
+                          title="Aprovação presencial — cliente aprovou pessoalmente ou por telefone"
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-700/50 bg-emerald-700/20 px-2 py-1 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-700/30"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Aprovar manualmente
+                        </button>
+                      )}
+
                         <button
                           type="button"
                           disabled={!!o.os_id || creatingOsId === o.id}
