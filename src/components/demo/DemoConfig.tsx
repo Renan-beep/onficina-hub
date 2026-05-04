@@ -242,7 +242,28 @@ const DemoConfig = () => {
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
   }
 
-  function slugify(v: string) {
+  async function salvarMp() {
+    if (!oficina_id) return;
+    const token = mpToken.trim();
+    if (token && !token.startsWith("APP_USR-") && !token.startsWith("TEST-")) {
+      toast.error("Access Token inválido. Deve começar com APP_USR- ou TEST-.");
+      return;
+    }
+    setSavingMp(true);
+    const { error } = await supabase
+      .from("oficinas")
+      .update({
+        mp_access_token: token || null,
+        mp_public_key: mpPublicKey.trim() || null,
+      } as any)
+      .eq("id", oficina_id);
+    setSavingMp(false);
+    if (error) {
+      toast.error("Erro ao salvar credenciais.");
+      return;
+    }
+    toast.success(token ? "Mercado Pago conectado!" : "Credenciais removidas.");
+    qc.invalidateQueries({ queryKey: ["oficina-config"] });
     return v
       .toLowerCase()
       .normalize("NFD")
