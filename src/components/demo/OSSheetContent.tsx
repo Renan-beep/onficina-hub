@@ -986,7 +986,7 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                 </div>
 
                 <button
-                  disabled={!pagamentoForma}
+                  disabled={!pagamentoForma || avancando}
                   onClick={() =>
                     avancarEtapa("entrega", `Pagamento confirmado (${pagamentoForma})`, {
                       pagamento_forma: pagamentoForma,
@@ -996,7 +996,7 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                   }
                   className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
-                  <CreditCard className="mr-2 inline h-4 w-4" /> Confirmar pagamento → Entrega
+                  <CreditCard className="mr-2 inline h-4 w-4" /> {avancando ? "Aguarde..." : "Confirmar pagamento → Entrega"}
                 </button>
                 <RecusarButton motivoRecusa={motivoRecusa} setMotivoRecusa={setMotivoRecusa} onRecusar={recusarOS} />
               </div>
