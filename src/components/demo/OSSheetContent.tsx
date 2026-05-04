@@ -709,9 +709,10 @@ Obrigado pela preferência! Até a próxima. 🙏`;
                 </div>
                 <button
                   onClick={() => avancarEtapa("em_atendimento", "Carro chegou → Em atendimento")}
-                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all"
+                  disabled={avancando}
+                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Confirmar chegada → Em atendimento
+                  {avancando ? "Aguarde..." : "Confirmar chegada → Em atendimento"}
                 </button>
                 <RecusarButton motivoRecusa={motivoRecusa} setMotivoRecusa={setMotivoRecusa} onRecusar={recusarOS} />
               </div>
