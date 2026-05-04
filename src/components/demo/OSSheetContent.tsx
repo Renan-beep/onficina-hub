@@ -1176,7 +1176,7 @@ const OSSheetContent = ({ os, onClose }: Props) => {
                       <path d="M12 0C5.373 0 0 5.373 0 12c0 2.125.555 4.122 1.523 5.855L0 24l6.337-1.501A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.885 0-3.652-.52-5.166-1.427l-.371-.22-3.762.891.948-3.658-.242-.38A9.944 9.944 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z" />
                     </svg>
                   )}
-                  {prontoEnviado ? "Aviso enviado" : "Avisar cliente: veículo pronto"}
+                  {prontoEnviado ? "Aviso enviado" : "Avisar cliente + link de avaliacao"}
                 </a>
 
                 <button
