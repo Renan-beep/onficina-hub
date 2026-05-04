@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   CalendarClock,
   FileBarChart2,
+  Package,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
