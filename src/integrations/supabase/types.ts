@@ -1477,6 +1477,8 @@ export type Database = {
         Returns: number
       }
       get_oficina_publica_by_slug: { Args: { _slug: string }; Returns: Json }
+      get_orcamento_publico: { Args: { _token: string }; Returns: Json }
+      get_os_publica: { Args: { _token: string }; Returns: Json }
       get_site_oficina_by_slug: { Args: { _slug: string }; Returns: Json }
       get_user_oficina_id: { Args: never; Returns: string }
       get_user_role: { Args: never; Returns: string }
@@ -1501,6 +1503,10 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      respond_orcamento: {
+        Args: { _motivo?: string; _status: string; _token: string }
+        Returns: undefined
       }
     }
     Enums: {
