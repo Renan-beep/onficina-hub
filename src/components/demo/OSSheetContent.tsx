@@ -104,6 +104,7 @@ const OSSheetContent = ({ os, onClose }: Props) => {
   const [mpLink, setMpLink] = useState<string | null>((os as any).mp_payment_link || null);
   const [mpStatus, setMpStatus] = useState<string | null>((os as any).mp_payment_status || null);
   const [generatingMp, setGeneratingMp] = useState(false);
+  const [showMpConfigDialog, setShowMpConfigDialog] = useState(false);
 
   async function gerarLinkPagamento() {
     setGeneratingMp(true);
@@ -120,13 +121,19 @@ const OSSheetContent = ({ os, onClose }: Props) => {
       queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
     } catch (err: any) {
       console.error("Erro gerar link pagamento:", err);
-      toast.error(
-        err.message?.includes("credentials") || err.message?.includes("access_token")
-          ? "Mercado Pago não configurado. Verifique as credenciais nos secrets."
-          : err.message?.includes("valor")
-            ? "OS sem valor definido. Adicione o valor antes de gerar o link."
-            : err.message || "Erro ao gerar link de pagamento."
-      );
+      const msg = String(err?.message || "");
+      const naoConfigurado =
+        msg.includes("não configurado") ||
+        msg.toLowerCase().includes("credentials") ||
+        msg.toLowerCase().includes("access_token") ||
+        msg.toLowerCase().includes("mercado pago");
+      if (naoConfigurado) {
+        setShowMpConfigDialog(true);
+      } else if (msg.toLowerCase().includes("valor")) {
+        toast.error("OS sem valor definido. Adicione o valor antes de gerar o link.");
+      } else {
+        toast.error(msg || "Erro ao gerar link de pagamento.");
+      }
     } finally {
       setGeneratingMp(false);
     }
@@ -1555,6 +1562,63 @@ const OSSheetContent = ({ os, onClose }: Props) => {
               Fechar
             </button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Mercado Pago não configurado */}
+      <Dialog open={showMpConfigDialog} onOpenChange={setShowMpConfigDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              Mercado Pago não configurado
+            </DialogTitle>
+            <DialogDescription>
+              Para gerar links de pagamento online (PIX e cartão), conecte sua conta Mercado Pago.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 text-sm">
+            <p className="font-medium text-foreground">Passo a passo:</p>
+            <ol className="list-decimal space-y-2 pl-5 text-muted-foreground">
+              <li>
+                Acesse o painel de desenvolvedor do Mercado Pago em{" "}
+                <a
+                  href="https://www.mercadopago.com.br/developers/panel/app"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline"
+                >
+                  mercadopago.com.br/developers/panel/app
+                </a>{" "}
+                e copie suas credenciais (Access Token e Public Key).
+              </li>
+              <li>
+                No menu lateral, vá em <strong className="text-foreground">Configurações</strong>.
+              </li>
+              <li>
+                Abra a aba <strong className="text-foreground">Pagamentos online</strong>.
+              </li>
+              <li>
+                Cole o <strong className="text-foreground">Access Token</strong> (começa com{" "}
+                <code className="rounded bg-muted px-1 text-xs">APP_USR-</code> em produção ou{" "}
+                <code className="rounded bg-muted px-1 text-xs">TEST-</code> em testes) e a{" "}
+                <strong className="text-foreground">Public Key</strong>.
+              </li>
+              <li>
+                Clique em <strong className="text-foreground">Salvar</strong> e volte aqui para gerar o link.
+              </li>
+            </ol>
+          </div>
+
+          <DialogFooter>
+            <button
+              onClick={() => setShowMpConfigDialog(false)}
+              className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
+            >
+              Fechar
+            </button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
