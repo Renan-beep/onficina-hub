@@ -250,19 +250,22 @@ const DemoConfig = () => {
       return;
     }
     setSavingMp(true);
+    // Só sobrescreve mp_access_token se o usuário digitou um novo (campo é write-only).
+    const updates: Record<string, any> = {
+      mp_public_key: mpPublicKey.trim() || null,
+    };
+    if (token) updates.mp_access_token = token;
     const { error } = await supabase
       .from("oficinas")
-      .update({
-        mp_access_token: token || null,
-        mp_public_key: mpPublicKey.trim() || null,
-      } as any)
+      .update(updates as any)
       .eq("id", oficina_id);
     setSavingMp(false);
     if (error) {
       toast.error("Erro ao salvar credenciais.");
       return;
     }
-    toast.success(token ? "Mercado Pago conectado!" : "Credenciais removidas.");
+    toast.success(token ? "Mercado Pago conectado!" : "Credenciais salvas.");
+    setMpToken("");
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
   }
 
