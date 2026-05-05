@@ -39,7 +39,7 @@ const Hero = () => {
                 className="group flex items-center justify-center gap-2 rounded-full px-8 py-4 text-base font-semibold text-primary-foreground transition-all hover:brightness-110"
                 style={{ background: 'linear-gradient(180deg, #f97316, #ea580c)' }}
               >
-                Testar grátis por 14 dias
+                Começar agora
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <a href="#como-funciona" className="flex items-center justify-center gap-2 rounded-full border border-white/20 bg-transparent px-8 py-4 text-base font-semibold text-foreground transition-all hover:bg-white/5">
@@ -48,7 +48,7 @@ const Hero = () => {
             </div>
 
             <p className="mt-6 text-sm text-muted-foreground">
-              Sem cartão de crédito. Cancele quando quiser.
+              Acesso imediato. Garantia de 7 dias.
             </p>
           </div>
 

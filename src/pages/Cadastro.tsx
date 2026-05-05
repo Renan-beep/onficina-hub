@@ -295,7 +295,7 @@ const Cadastro = () => {
           </Link>
           <h1 className="mt-6 text-2xl font-bold">Cadastre sua oficina</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Teste grátis por 14 dias — sem cartão de crédito
+            Acesso imediato após confirmação do pagamento
           </p>
         </div>
 
@@ -563,7 +563,7 @@ const Cadastro = () => {
             disabled={!formValido || loading}
             className="w-full rounded-lg bg-primary py-3 text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-50"
           >
-            {loading ? "Criando conta..." : "Iniciar teste grátis de 14 dias"}
+            {loading ? "Processando..." : "Continuar para pagamento →"}
           </button>
         </form>
 
