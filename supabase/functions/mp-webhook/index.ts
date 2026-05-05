@@ -51,12 +51,14 @@ Deno.serve(async (req) => {
     console.log("[mp-webhook] tentando", oficinas?.length || 0, "oficinas");
 
     let payment: any = null;
+    let paymentOficinaId: string | null = null;
     for (const of of oficinas || []) {
       const r = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
         headers: { Authorization: `Bearer ${of.mp_access_token}` },
       });
       if (r.ok) {
         payment = await r.json();
+        paymentOficinaId = of.id;
         console.log("[mp-webhook] payment encontrado via oficina", of.id, "status=", payment.status);
         break;
       } else {
@@ -80,6 +82,17 @@ Deno.serve(async (req) => {
       .eq("id", osId)
       .maybeSingle();
     if (!os) return new Response("ok", { status: 200, headers: corsHeaders });
+
+    // Cross-tenant guard: payment must belong to the oficina that owns the OS.
+    // Without this, any oficina could craft a MP payment with another oficina's
+    // OS id as external_reference and mark it as paid.
+    if (paymentOficinaId !== os.oficina_id) {
+      console.warn("[mp-webhook] payment/OS oficina mismatch", {
+        paymentOficinaId, osOficinaId: os.oficina_id, osId,
+      });
+      return new Response("ok", { status: 200, headers: corsHeaders });
+    }
+
 
     const updates: Record<string, any> = {
       mp_payment_id: String(paymentId),

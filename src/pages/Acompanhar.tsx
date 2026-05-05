@@ -38,42 +38,20 @@ const Acompanhar = () => {
   const { data: os, isLoading, error } = useQuery({
     queryKey: ["acompanhar", token],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ordens_servico")
-        .select("*, clientes(*), veiculos(*), os_servicos(*)")
-        .eq("token_cliente", token!)
-        .single();
+      const { data, error } = await supabase.rpc("get_os_publica", { _token: token! });
       if (error) throw error;
-      return data;
+      if (!data) throw new Error("OS não encontrada");
+      return data as any;
     },
     enabled: !!token,
+    refetchInterval: 15000,
   });
 
-  // Track OS id for realtime
+  // Track OS id (kept for compatibility)
   useEffect(() => {
     if (os?.id) setOsId(os.id);
   }, [os?.id]);
 
-  // Realtime: ordens_servico, os_servicos, os_movimentacoes
-  useEffect(() => {
-    if (!osId) return;
-    const channel = supabase
-      .channel(`acompanhar-${osId}`)
-      .on("postgres_changes", {
-        event: "*", schema: "public", table: "ordens_servico",
-        filter: `id=eq.${osId}`,
-      }, () => queryClient.invalidateQueries({ queryKey: ["acompanhar", token] }))
-      .on("postgres_changes", {
-        event: "*", schema: "public", table: "os_servicos",
-        filter: `os_id=eq.${osId}`,
-      }, () => queryClient.invalidateQueries({ queryKey: ["acompanhar", token] }))
-      .on("postgres_changes", {
-        event: "*", schema: "public", table: "os_movimentacoes",
-        filter: `os_id=eq.${osId}`,
-      }, () => queryClient.invalidateQueries({ queryKey: ["acompanhar", token] }))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [osId, token, queryClient]);
 
   if (isLoading) {
     return (

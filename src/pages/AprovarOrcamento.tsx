@@ -29,29 +29,16 @@ const AprovarOrcamento = () => {
     if (!token) return;
     (async () => {
       setLoading(true);
-      const { data: o, error: orcError } = await supabase
-        .from("orcamentos")
-        .select("*")
-        .eq("token_publico", token)
-        .maybeSingle();
-      if (orcError) {
+      const { data, error } = await supabase.rpc("get_orcamento_publico", {
+        _token: token,
+      });
+      if (error || !data) {
         setLoading(false);
         return;
       }
-      if (o) {
-        const { data: of, error: oficinaError } = await supabase
-          .from("oficinas")
-          .select("nome, telefone, cnpj, endereco, logo_url")
-          .eq("id", o.oficina_id)
-          .maybeSingle();
-
-        if (oficinaError) {
-          console.warn("Falha ao carregar dados públicos da oficina:", oficinaError);
-        }
-
-        setOrc(o);
-        setOficina(of ?? null);
-      }
+      const payload = data as any;
+      setOrc(payload.orcamento ?? null);
+      setOficina(payload.oficina ?? null);
       setLoading(false);
     })();
   }, [token]);
@@ -59,13 +46,11 @@ const AprovarOrcamento = () => {
   async function aprovar() {
     if (!orc) return;
     setActing(true);
-    const nowIso = new Date().toISOString();
-
-    // 1) Atualiza status
-    const { error: e1 } = await supabase
-      .from("orcamentos")
-      .update({ status: "aprovado", aprovado_em: nowIso })
-      .eq("token_publico", token!);
+    const { error: e1 } = await supabase.rpc("respond_orcamento", {
+      _token: token!,
+      _status: "aprovado",
+      _motivo: null,
+    });
 
     if (e1) {
       setActing(false);
@@ -74,7 +59,7 @@ const AprovarOrcamento = () => {
     }
 
     setActing(false);
-    setOrc({ ...orc, status: "aprovado", aprovado_em: nowIso });
+    setOrc({ ...orc, status: "aprovado", aprovado_em: new Date().toISOString() });
     toast.success("Orçamento aprovado!");
   }
 
@@ -84,14 +69,11 @@ const AprovarOrcamento = () => {
       return;
     }
     setActing(true);
-    const { error } = await supabase
-      .from("orcamentos")
-      .update({
-        status: "recusado",
-        motivo_recusa: motivo.trim().slice(0, 500),
-        recusado_em: new Date().toISOString(),
-      })
-      .eq("token_publico", token!);
+    const { error } = await supabase.rpc("respond_orcamento", {
+      _token: token!,
+      _status: "recusado",
+      _motivo: motivo.trim().slice(0, 500),
+    });
     setActing(false);
     if (error) {
       toast.error("Erro ao recusar.");

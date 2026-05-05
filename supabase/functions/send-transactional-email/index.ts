@@ -30,14 +30,37 @@ function generateToken(): string {
     .join('')
 }
 
-// Auth note: this function uses verify_jwt = true in config.toml, so Supabase's
-// gateway validates the caller's JWT (anon or service_role) before the request
-// reaches this code. No in-function auth check is needed.
+// Auth: this function is configured with verify_jwt = false in config.toml,
+// so we MUST validate authorization in code. Only service-role callers (cron
+// jobs and other edge functions) are allowed.
+
+function isServiceRole(authHeader: string | null): boolean {
+  if (!authHeader) return false
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim()
+  if (!token) return false
+  try {
+    const [, payloadB64] = token.split('.')
+    if (!payloadB64) return false
+    const padded = payloadB64 + '==='.slice((payloadB64.length + 3) % 4)
+    const json = atob(padded.replace(/-/g, '+').replace(/_/g, '/'))
+    const payload = JSON.parse(json)
+    return payload?.role === 'service_role'
+  } catch {
+    return false
+  }
+}
 
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
+  }
+
+  if (!isServiceRole(req.headers.get('Authorization'))) {
+    return new Response(
+      JSON.stringify({ error: 'Forbidden' }),
+      { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
