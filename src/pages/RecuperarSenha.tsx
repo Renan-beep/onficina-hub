@@ -41,9 +41,14 @@ const RecuperarSenha = () => {
     });
     setLoading(false);
 
-    // Por segurança, mostramos sempre a mesma mensagem (não revela se o e-mail existe)
     if (error) {
-      console.error(error);
+      console.error("Reset password error:", error);
+      toast({
+        title: "Erro ao enviar email",
+        description: error.message,
+        variant: "destructive",
+      });
+      return;
     }
     setEnviado(true);
   };
