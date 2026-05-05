@@ -14,8 +14,8 @@ const corsHeaders = {
 async function verifyMpSignature(req: Request, dataId: string | null): Promise<boolean> {
   const secret = Deno.env.get("MERCADO_PAGO_WEBHOOK_SECRET");
   if (!secret) {
-    console.warn("[mp-webhook] MERCADO_PAGO_WEBHOOK_SECRET not set — skipping signature verification (INSECURE)");
-    return true;
+    console.error("[mp-webhook] MERCADO_PAGO_WEBHOOK_SECRET not set — rejecting request");
+    return false;
   }
   const sigHeader = req.headers.get("x-signature") || "";
   const requestId = req.headers.get("x-request-id") || "";
