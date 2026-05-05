@@ -28,6 +28,7 @@ Deno.serve(async (req) => {
       bodyJson?.data?.id || dataId || bodyJson?.id;
 
     const eventType = bodyJson?.type || topic;
+    console.log("[mp-webhook] received", { eventType, paymentId, url: req.url, body: bodyJson });
 
     if (eventType !== "payment" || !paymentId) {
       // Outros eventos (merchant_order etc): apenas 200
@@ -47,6 +48,8 @@ Deno.serve(async (req) => {
       .select("id, mp_access_token")
       .not("mp_access_token", "is", null);
 
+    console.log("[mp-webhook] tentando", oficinas?.length || 0, "oficinas");
+
     let payment: any = null;
     for (const of of oficinas || []) {
       const r = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
@@ -54,7 +57,11 @@ Deno.serve(async (req) => {
       });
       if (r.ok) {
         payment = await r.json();
+        console.log("[mp-webhook] payment encontrado via oficina", of.id, "status=", payment.status);
         break;
+      } else {
+        const errText = await r.text();
+        console.log("[mp-webhook] oficina", of.id, "falhou:", r.status, errText.slice(0, 200));
       }
     }
 
