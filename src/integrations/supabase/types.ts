@@ -1476,6 +1476,7 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      get_mp_status: { Args: { _oficina_id: string }; Returns: Json }
       get_oficina_publica_by_slug: { Args: { _slug: string }; Returns: Json }
       get_orcamento_publico: { Args: { _token: string }; Returns: Json }
       get_os_publica: { Args: { _token: string }; Returns: Json }
