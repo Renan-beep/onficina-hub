@@ -96,7 +96,20 @@ Deno.serve(async (req) => {
       }
     }
 
-    await supabase.from("ordens_servico").update(updates).eq("id", os.id);
+    console.log("[mp-webhook] updates a aplicar:", JSON.stringify(updates));
+    console.log("[mp-webhook] os.stage atual:", os.stage);
+    console.log("[mp-webhook] status pagamento:", status);
+
+    const { error: updateError } = await supabase
+      .from("ordens_servico")
+      .update(updates)
+      .eq("id", os.id);
+
+    if (updateError) {
+      console.error("[mp-webhook] ERRO ao atualizar OS:", updateError);
+    } else {
+      console.log("[mp-webhook] OS atualizada com sucesso");
+    }
 
     if (status === "approved" && os.stage === "pagamento") {
       await supabase.from("os_movimentacoes").insert({
