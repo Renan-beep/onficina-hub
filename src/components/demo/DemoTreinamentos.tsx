@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   FileText, Wrench, Users, Calendar, Car, Activity,
   DollarSign, BarChart3, ChevronRight, Clock, BookOpen,
+  UserCircle, Warehouse,
 } from "lucide-react";
 import TopicSimulation from "./training/TopicSimulation";
 import {
@@ -11,6 +12,46 @@ import {
   avancandoFrames,
   aprovacaoFrames,
 } from "./training/orcamentosTopicFrames";
+import {
+  cadastrandoFrames as svCadastrandoFrames,
+  ordemFrames as svOrdemFrames,
+  toggleFrames as svToggleFrames,
+  editandoFrames as svEditandoFrames,
+} from "./training/servicosTopicFrames";
+import {
+  adicionandoFrames as colAdicionandoFrames,
+  vinculoFrames as colVinculoFrames,
+  limitesFrames as colLimitesFrames,
+  desativandoColFrames,
+} from "./training/colaboradoresTopicFrames";
+import {
+  listaClientesFrames,
+  historicoClienteFrames,
+  lembretesFrames,
+  statusFrames as crmStatusFrames,
+} from "./training/crmTopicFrames";
+import {
+  dashboardFrames as finDashboardFrames,
+  recebimentoFrames,
+  idPagamentoFrames,
+  lancamentosFrames,
+} from "./training/financeiroTopicFrames";
+import {
+  visoesPatioFrames,
+  tempoRealPatioFrames,
+  integracaoPatioFrames,
+} from "./training/patioTopicFrames";
+import {
+  horariosFrames,
+  agendamentosAutoFrames,
+  capacidadeFrames,
+} from "./training/agendaTopicFrames";
+import {
+  faturamentoFrames,
+  conversaoFrames,
+  ticketFrames,
+  filtroFrames,
+} from "./training/relatoriosTopicFrames";
 
 /* ───── Frames map por módulo/tópico ───── */
 const topicFramesMap: Record<string, Record<number, any[]>> = {
@@ -20,6 +61,46 @@ const topicFramesMap: Record<string, Record<number, any[]>> = {
     2: respondendoFrames,
     3: avancandoFrames,
     4: aprovacaoFrames,
+  },
+  servicos: {
+    0: svCadastrandoFrames,
+    1: svOrdemFrames,
+    2: svToggleFrames,
+    3: svEditandoFrames,
+  },
+  colaboradores: {
+    0: colAdicionandoFrames,
+    1: colVinculoFrames,
+    2: colLimitesFrames,
+    3: desativandoColFrames,
+  },
+  crm: {
+    0: listaClientesFrames,
+    1: historicoClienteFrames,
+    2: lembretesFrames,
+    3: crmStatusFrames,
+  },
+  financeiro: {
+    0: finDashboardFrames,
+    1: recebimentoFrames,
+    2: idPagamentoFrames,
+    3: lancamentosFrames,
+  },
+  patio: {
+    0: visoesPatioFrames,
+    1: tempoRealPatioFrames,
+    2: integracaoPatioFrames,
+  },
+  agenda: {
+    0: horariosFrames,
+    1: agendamentosAutoFrames,
+    2: capacidadeFrames,
+  },
+  relatorios: {
+    0: faturamentoFrames,
+    1: conversaoFrames,
+    2: ticketFrames,
+    3: filtroFrames,
   },
 };
 
@@ -66,15 +147,40 @@ const modulos = [
     ],
   },
   {
+    key: "crm",
+    icon: UserCircle,
+    titulo: "Clientes (CRM)",
+    duracao: "5 min",
+    resumo: "Centralize informações dos clientes, consulte histórico de OS, configure lembretes e acompanhe status de relacionamento.",
+    topicos: [
+      { titulo: "Lista de clientes", descricao: "Veja todos os clientes com nome, veículo principal, quantidade de OS realizadas e total já gasto. Use a busca para filtrar por nome, veículo ou placa em tempo real." },
+      { titulo: "Histórico do cliente", descricao: "Abra qualquer cliente para ver o painel lateral com dados de contato e o histórico completo de ordens de serviço, com valores e status." },
+      { titulo: "Lembretes", descricao: "Crie lembretes vinculados ao cliente — como retorno em 30 dias, revisão programada ou ligação de pós-venda — com data e descrição." },
+      { titulo: "Status ativo/inativo", descricao: "Clientes com visita recente aparecem como 'Ativo'. Quem está há 90+ dias sem voltar é marcado como 'Inativo' para você priorizar reativações." },
+    ],
+  },
+  {
+    key: "patio",
+    icon: Warehouse,
+    titulo: "Pátio",
+    duracao: "5 min",
+    resumo: "Visualize em tempo real os carros que estão na oficina, organizados por técnico, por serviço ou por OS.",
+    topicos: [
+      { titulo: "3 visões do pátio", descricao: "Alterne entre 'Por técnico' (carga de trabalho de cada colaborador), 'Por serviço' (quantos carros em cada etapa) e 'Por OS' (lista detalhada)." },
+      { titulo: "Acompanhar em tempo real", descricao: "Cada carro mostra um indicador colorido: azul pulsando (em andamento), verde (concluído), cinza (aguardando)." },
+      { titulo: "Integração com Pipeline", descricao: "Carros entram automaticamente no pátio ao avançar para 'Em Atendimento' e saem quando vão para 'Pagamento'. Sem cadastro manual." },
+    ],
+  },
+  {
     key: "agenda",
     icon: Calendar,
     titulo: "Agenda",
     duracao: "4 min",
-    resumo: "Configure os horários de funcionamento e visualize todos os agendamentos da oficina.",
+    resumo: "Configure os horários de funcionamento e visualize todos os agendamentos automáticos gerados pelas OS.",
     topicos: [
-      { titulo: "Horários de trabalho", descricao: "O painel esquerdo mostra os horários de cada dia da semana. Configure hora de início e fim para cada dia." },
-      { titulo: "Visualizando agendamentos", descricao: "O painel direito lista todos os agendamentos com: número da OS, veículo, serviço, colaborador e data/hora." },
-      { titulo: "Navegação por mês", descricao: "Use as setas para navegar entre meses e visualizar agendamentos futuros ou passados." },
+      { titulo: "Horários de trabalho", descricao: "Configure hora de início e fim de cada dia da semana. Dias fechados (ex: domingo) ficam desabilitados na agenda." },
+      { titulo: "Agendamentos automáticos", descricao: "Toda OS em atendimento aparece como uma barra horizontal cobrindo os dias previstos de trabalho, com nome do veículo e técnico responsável." },
+      { titulo: "Capacidade", descricao: "Cada dia mostra quantos carros simultâneos cabem. Quando bate o limite, o dia é marcado como 'Capacidade máxima' para evitar sobrecarga." },
     ],
   },
   {
@@ -93,29 +199,25 @@ const modulos = [
     key: "atendimento",
     icon: Activity,
     titulo: "Em Atendimento",
-    duracao: "6 min",
-    resumo: "Acompanhe o progresso em tempo real de cada serviço em execução, etapa por etapa.",
+    duracao: "5 min",
+    resumo: "Acompanhe o progresso dos serviços em execução. Cada serviço é iniciado e concluído por inteiro pelo técnico responsável.",
     topicos: [
-      { titulo: "Visão geral", descricao: "Cada OS em atendimento mostra: número, veículo, cliente, barra de progresso (%) e valor orçado." },
-      { titulo: "Etapas sequenciais", descricao: "Os serviços seguem a ordem definida no módulo 'Serviços'. Cada etapa tem um status: ● Concluído, ▶ Em andamento, ○ Pendente." },
-      { titulo: "Iniciando e concluindo etapas", descricao: "Clique em 'Iniciar' para começar uma etapa. Quando finalizada, clique em 'Concluir'." },
-      { titulo: "Observações por etapa", descricao: "Adicione observações em cada etapa. Essas anotações ficam visíveis no histórico." },
+      { titulo: "Visão geral", descricao: "Cada OS em atendimento mostra: número, veículo, cliente, lista de serviços e valor orçado." },
+      { titulo: "Iniciando e concluindo serviços", descricao: "Clique em 'Iniciar' para marcar um serviço como em andamento. Quando o técnico terminar, clique em 'Concluir'. Não há sub-etapas — cada serviço é tratado por inteiro." },
+      { titulo: "Observações", descricao: "Adicione observações em cada serviço para registrar peças usadas, particularidades do veículo ou orientações para o próximo turno." },
     ],
   },
   {
     key: "financeiro",
     icon: DollarSign,
-    titulo: "Financeiro (PDV)",
-    duracao: "10 min",
-    resumo: "Módulo completo de ponto de venda: registre pagamentos, controle o caixa, gere recibos e envie comprovantes.",
+    titulo: "Financeiro",
+    duracao: "6 min",
+    resumo: "Controle simples de recebimentos, despesas e indicadores financeiros da oficina.",
     topicos: [
-      { titulo: "Dashboard financeiro", descricao: "No topo, 4 métricas principais: Faturamento mensal, Ticket médio, Valor a receber e OS finalizadas." },
-      { titulo: "Registrando pagamento (PDV)", descricao: "Clique em uma OS com status 'Pendente' para abrir o PDV. Edite valores, aplique desconto e escolha forma de pagamento." },
-      { titulo: "Formas de pagamento", descricao: "5 opções: Dinheiro, PIX, Cartão Débito, Cartão Crédito (com parcelamento) e Misto." },
-      { titulo: "Pagamento misto", descricao: "Ao selecionar 'Misto', adicione quantas formas quiser. O sistema valida se o total cobre o valor da OS." },
-      { titulo: "Pagamento parcial", descricao: "Marque como 'Parcial' quando o cliente paga apenas parte. O saldo pendente é calculado automaticamente." },
-      { titulo: "Recibos", descricao: "Cada pagamento gera um recibo sequencial. Visualize, imprima ou envie por WhatsApp e e-mail." },
-      { titulo: "Controle de caixa", descricao: "Controle saldo inicial, entradas, saídas. Registre sangrias e reforços. Feche o caixa no final do dia." },
+      { titulo: "Dashboard financeiro", descricao: "No topo, 4 indicadores: Faturamento mensal, Ticket médio, Valor a receber e OS finalizadas." },
+      { titulo: "Registrando recebimento", descricao: "Para cada OS em pagamento, escolha a forma (PIX, cartão, dinheiro) e registre o recebimento. A OS avança automaticamente para 'Finalizados'." },
+      { titulo: "ID de pagamento", descricao: "Cada OS recebe um ID curto e único que aparece em destaque, facilitando a identificação no extrato bancário e no recibo." },
+      { titulo: "Lançamentos manuais", descricao: "Registre despesas avulsas (insumos, contas, manutenção) com descrição, valor e categoria. Elas entram no cálculo do resultado mensal." },
     ],
   },
   {
@@ -125,10 +227,10 @@ const modulos = [
     duracao: "4 min",
     resumo: "Visualize métricas de desempenho da oficina com gráficos e indicadores-chave.",
     topicos: [
-      { titulo: "Faturamento mensal", descricao: "Gráfico de barras mostrando a evolução do faturamento mês a mês." },
-      { titulo: "Serviços por tipo", descricao: "Ranking dos serviços mais realizados com porcentagem." },
-      { titulo: "Métricas do mês", descricao: "4 indicadores: Tempo médio, Taxa de aprovação, OS por colaborador e Taxa de retorno." },
-      { titulo: "Próximas entregas", descricao: "Lista de OS com previsão de entrega próxima, ordenadas por data." },
+      { titulo: "Faturamento mensal", descricao: "Gráfico de barras mostrando a evolução do faturamento mês a mês, com destaque para o mês corrente." },
+      { titulo: "Taxa de conversão", descricao: "Acompanhe quantos orçamentos foram enviados, quantos viraram OS aprovadas e qual é o percentual de conversão da oficina." },
+      { titulo: "Ticket por serviço", descricao: "Veja qual é o ticket médio de cada tipo de serviço (funilaria, pintura, polimento) para entender onde está sua maior receita." },
+      { titulo: "Filtro de período", descricao: "Use o seletor de mês para filtrar todos os indicadores e comparar resultados entre períodos diferentes." },
     ],
   },
 ];
