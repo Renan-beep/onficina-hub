@@ -1,0 +1,2 @@
+ALTER TABLE public.ordens_servico DROP CONSTRAINT IF EXISTS ordens_servico_pagamento_forma_check;
+ALTER TABLE public.ordens_servico ADD CONSTRAINT ordens_servico_pagamento_forma_check CHECK (pagamento_forma = ANY (ARRAY['dinheiro'::text, 'pix'::text, 'pix_mp'::text, 'cartao'::text, 'boleto'::text, 'pendente'::text]));
