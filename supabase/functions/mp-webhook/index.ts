@@ -6,6 +6,49 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Verify Mercado Pago webhook HMAC-SHA256 signature.
+// MP signs as: id:<data.id>;request-id:<x-request-id>;ts:<ts>;
+// The x-signature header looks like: ts=1700000000,v1=<hex_hmac>
+// Returns true when the signature is valid OR when no secret is configured
+// (so existing setups keep working until the secret is added).
+async function verifyMpSignature(req: Request, dataId: string | null): Promise<boolean> {
+  const secret = Deno.env.get("MERCADO_PAGO_WEBHOOK_SECRET");
+  if (!secret) {
+    console.warn("[mp-webhook] MERCADO_PAGO_WEBHOOK_SECRET not set — skipping signature verification (INSECURE)");
+    return true;
+  }
+  const sigHeader = req.headers.get("x-signature") || "";
+  const requestId = req.headers.get("x-request-id") || "";
+  if (!sigHeader || !dataId) return false;
+
+  const parts = Object.fromEntries(
+    sigHeader.split(",").map((p) => {
+      const [k, ...rest] = p.trim().split("=");
+      return [k, rest.join("=")];
+    }),
+  );
+  const ts = parts.ts;
+  const v1 = parts.v1;
+  if (!ts || !v1) return false;
+
+  const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(manifest));
+  const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+  // constant-time compare
+  if (hex.length !== v1.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < hex.length; i++) mismatch |= hex.charCodeAt(i) ^ v1.charCodeAt(i);
+  return mismatch === 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
