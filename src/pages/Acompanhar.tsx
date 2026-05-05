@@ -44,6 +44,7 @@ const Acompanhar = () => {
       return data as any;
     },
     enabled: !!token,
+    refetchInterval: 15000,
   });
 
   // Track OS id for realtime
