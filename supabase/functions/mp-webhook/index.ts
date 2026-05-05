@@ -78,6 +78,14 @@ Deno.serve(async (req) => {
       return new Response("ok", { status: 200, headers: corsHeaders });
     }
 
+    // Verify HMAC signature BEFORE doing any DB work or outbound MP API calls.
+    // This prevents resource amplification attacks against the MP API.
+    const sigOk = await verifyMpSignature(req, String(paymentId));
+    if (!sigOk) {
+      console.warn("[mp-webhook] invalid signature — rejecting");
+      return new Response("invalid signature", { status: 401, headers: corsHeaders });
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
