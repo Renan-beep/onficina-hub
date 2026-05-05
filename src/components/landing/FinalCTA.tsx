@@ -17,7 +17,7 @@ const FinalCTA = () => {
             className="group inline-flex items-center gap-2 rounded-full px-8 py-4 text-base font-semibold text-primary-foreground transition-all hover:brightness-110"
             style={{ background: 'linear-gradient(180deg, #f97316, #ea580c)' }}
           >
-            Começar teste grátis
+            Assinar agora
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Link>
           <button className="rounded-full border border-white/20 bg-transparent px-8 py-4 text-base font-semibold text-foreground transition-all hover:bg-white/5">
@@ -25,7 +25,7 @@ const FinalCTA = () => {
           </button>
         </div>
         <p className="mt-6 text-sm text-muted-foreground">
-          14 dias grátis. Sem cartão. Sem compromisso.
+          Acesso imediato. Cancele em até 7 dias com reembolso total.
         </p>
       </div>
     </section>

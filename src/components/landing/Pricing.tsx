@@ -53,7 +53,7 @@ const Pricing = () => {
             Planos que cabem no seu bolso
           </h2>
           <p className="text-muted-foreground">
-            Comece grátis por 14 dias. Sem compromisso, sem cartão de crédito.
+            Acesso imediato. Garantia de reembolso em até 7 dias.
           </p>
         </div>
 
@@ -102,7 +102,7 @@ const Pricing = () => {
                   }`}
                   style={plan.popular ? { background: "linear-gradient(180deg, #f97316, #ea580c)" } : undefined}
                 >
-                  Começar teste grátis
+                  Assinar agora
                 </Link>
               </div>
             );
