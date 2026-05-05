@@ -1564,6 +1564,63 @@ const OSSheetContent = ({ os, onClose }: Props) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog: Mercado Pago não configurado */}
+      <Dialog open={showMpConfigDialog} onOpenChange={setShowMpConfigDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              Mercado Pago não configurado
+            </DialogTitle>
+            <DialogDescription>
+              Para gerar links de pagamento online (PIX e cartão), conecte sua conta Mercado Pago.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 text-sm">
+            <p className="font-medium text-foreground">Passo a passo:</p>
+            <ol className="list-decimal space-y-2 pl-5 text-muted-foreground">
+              <li>
+                Acesse o painel de desenvolvedor do Mercado Pago em{" "}
+                <a
+                  href="https://www.mercadopago.com.br/developers/panel/app"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline"
+                >
+                  mercadopago.com.br/developers/panel/app
+                </a>{" "}
+                e copie suas credenciais (Access Token e Public Key).
+              </li>
+              <li>
+                No menu lateral, vá em <strong className="text-foreground">Configurações</strong>.
+              </li>
+              <li>
+                Abra a aba <strong className="text-foreground">Pagamentos online</strong>.
+              </li>
+              <li>
+                Cole o <strong className="text-foreground">Access Token</strong> (começa com{" "}
+                <code className="rounded bg-muted px-1 text-xs">APP_USR-</code> em produção ou{" "}
+                <code className="rounded bg-muted px-1 text-xs">TEST-</code> em testes) e a{" "}
+                <strong className="text-foreground">Public Key</strong>.
+              </li>
+              <li>
+                Clique em <strong className="text-foreground">Salvar</strong> e volte aqui para gerar o link.
+              </li>
+            </ol>
+          </div>
+
+          <DialogFooter>
+            <button
+              onClick={() => setShowMpConfigDialog(false)}
+              className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
+            >
+              Fechar
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
