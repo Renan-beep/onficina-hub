@@ -28,6 +28,7 @@ Deno.serve(async (req) => {
       bodyJson?.data?.id || dataId || bodyJson?.id;
 
     const eventType = bodyJson?.type || topic;
+    console.log("[mp-webhook] received", { eventType, paymentId, url: req.url, body: bodyJson });
 
     if (eventType !== "payment" || !paymentId) {
       // Outros eventos (merchant_order etc): apenas 200
