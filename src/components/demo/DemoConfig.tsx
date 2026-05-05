@@ -63,7 +63,7 @@ const DemoConfig = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("oficinas")
-        .select("id, nome, telefone, plano, trial_expires_at, google_review_url, logo_url, cnpj, endereco, slug, landing_template, landing_ativo, landing_descricao, landing_servicos_exibidos, email_digest_ativo, email_digest, mp_access_token, mp_public_key")
+        .select("id, nome, telefone, plano, trial_expires_at, google_review_url, logo_url, cnpj, endereco, slug, landing_template, landing_ativo, landing_descricao, landing_servicos_exibidos, email_digest_ativo, email_digest, mp_public_key")
         .eq("id", oficina_id!)
         .maybeSingle();
       return data;
@@ -209,7 +209,7 @@ const DemoConfig = () => {
       setSiteServicos(Array.isArray(arr) ? arr : []);
       setDigestAtivo(!!(oficina as any).email_digest_ativo);
       setDigestEmail((oficina as any).email_digest || "");
-      setMpToken((oficina as any).mp_access_token || "");
+      // mp_access_token é write-only (não retornado ao cliente por segurança)
       setMpPublicKey((oficina as any).mp_public_key || "");
     }
   }, [oficina]);
@@ -250,19 +250,22 @@ const DemoConfig = () => {
       return;
     }
     setSavingMp(true);
+    // Só sobrescreve mp_access_token se o usuário digitou um novo (campo é write-only).
+    const updates: Record<string, any> = {
+      mp_public_key: mpPublicKey.trim() || null,
+    };
+    if (token) updates.mp_access_token = token;
     const { error } = await supabase
       .from("oficinas")
-      .update({
-        mp_access_token: token || null,
-        mp_public_key: mpPublicKey.trim() || null,
-      } as any)
+      .update(updates as any)
       .eq("id", oficina_id);
     setSavingMp(false);
     if (error) {
       toast.error("Erro ao salvar credenciais.");
       return;
     }
-    toast.success(token ? "Mercado Pago conectado!" : "Credenciais removidas.");
+    toast.success(token ? "Mercado Pago conectado!" : "Credenciais salvas.");
+    setMpToken("");
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
   }
 
