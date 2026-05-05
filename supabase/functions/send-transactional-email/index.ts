@@ -34,20 +34,28 @@ function generateToken(): string {
 // so we MUST validate authorization in code. Only service-role callers (cron
 // jobs and other edge functions) are allowed.
 
+// Constant-time string comparison to avoid timing attacks
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let mismatch = 0
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  }
+  return mismatch === 0
+}
+
+// Verify caller presents the actual service-role key (or LOVABLE_API_KEY).
+// Decoding the JWT payload alone is NOT sufficient — the signature must be valid.
+// Comparing against the known shared secret is the simplest correct check.
 function isServiceRole(authHeader: string | null): boolean {
   if (!authHeader) return false
   const token = authHeader.replace(/^Bearer\s+/i, '').trim()
   if (!token) return false
-  try {
-    const [, payloadB64] = token.split('.')
-    if (!payloadB64) return false
-    const padded = payloadB64 + '==='.slice((payloadB64.length + 3) % 4)
-    const json = atob(padded.replace(/-/g, '+').replace(/_/g, '/'))
-    const payload = JSON.parse(json)
-    return payload?.role === 'service_role'
-  } catch {
-    return false
-  }
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  const lovableKey = Deno.env.get('LOVABLE_API_KEY') ?? ''
+  if (serviceKey && timingSafeEqual(token, serviceKey)) return true
+  if (lovableKey && timingSafeEqual(token, lovableKey)) return true
+  return false
 }
 
 Deno.serve(async (req) => {
