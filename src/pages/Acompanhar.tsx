@@ -38,13 +38,10 @@ const Acompanhar = () => {
   const { data: os, isLoading, error } = useQuery({
     queryKey: ["acompanhar", token],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ordens_servico")
-        .select("*, clientes(*), veiculos(*), os_servicos(*)")
-        .eq("token_cliente", token!)
-        .single();
+      const { data, error } = await supabase.rpc("get_os_publica", { _token: token! });
       if (error) throw error;
-      return data;
+      if (!data) throw new Error("OS não encontrada");
+      return data as any;
     },
     enabled: !!token,
   });
