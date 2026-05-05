@@ -70,10 +70,25 @@ Deno.serve(async (req) => {
       throw new Error("Você já está neste plano");
     }
 
-    await stripe.subscriptions.update(sub.stripe_subscription_id, {
-      items: [{ id: currentItemId, price: newPriceId }],
-      proration_behavior: "create_prorations",
-      cancel_at_period_end: false,
+    if ((subscription as any).schedule) {
+      await stripe.subscriptionSchedules.cancel(
+        (subscription as any).schedule as string,
+      );
+    }
+
+    await stripe.subscriptionSchedules.create({
+      from_subscription: sub.stripe_subscription_id,
+      phases: [
+        {
+          items: [{ price: subscription.items.data[0].price.id }],
+          end_date: (subscription as any).current_period_end,
+          proration_behavior: "none",
+        },
+        {
+          items: [{ price: newPriceId }],
+          proration_behavior: "none",
+        },
+      ],
     });
 
     return new Response(JSON.stringify({ success: true }), {
