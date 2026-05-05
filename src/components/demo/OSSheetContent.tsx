@@ -104,6 +104,7 @@ const OSSheetContent = ({ os, onClose }: Props) => {
   const [mpLink, setMpLink] = useState<string | null>((os as any).mp_payment_link || null);
   const [mpStatus, setMpStatus] = useState<string | null>((os as any).mp_payment_status || null);
   const [generatingMp, setGeneratingMp] = useState(false);
+  const [showMpConfigDialog, setShowMpConfigDialog] = useState(false);
 
   async function gerarLinkPagamento() {
     setGeneratingMp(true);
@@ -120,13 +121,19 @@ const OSSheetContent = ({ os, onClose }: Props) => {
       queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
     } catch (err: any) {
       console.error("Erro gerar link pagamento:", err);
-      toast.error(
-        err.message?.includes("credentials") || err.message?.includes("access_token")
-          ? "Mercado Pago não configurado. Verifique as credenciais nos secrets."
-          : err.message?.includes("valor")
-            ? "OS sem valor definido. Adicione o valor antes de gerar o link."
-            : err.message || "Erro ao gerar link de pagamento."
-      );
+      const msg = String(err?.message || "");
+      const naoConfigurado =
+        msg.includes("não configurado") ||
+        msg.toLowerCase().includes("credentials") ||
+        msg.toLowerCase().includes("access_token") ||
+        msg.toLowerCase().includes("mercado pago");
+      if (naoConfigurado) {
+        setShowMpConfigDialog(true);
+      } else if (msg.toLowerCase().includes("valor")) {
+        toast.error("OS sem valor definido. Adicione o valor antes de gerar o link.");
+      } else {
+        toast.error(msg || "Erro ao gerar link de pagamento.");
+      }
     } finally {
       setGeneratingMp(false);
     }
