@@ -865,13 +865,16 @@ const diasAteExpirar = (iso: string | null): number | null => {
 
 const DemosTab = () => {
   const [demos, setDemos] = useState<DemoOficina[]>([]);
-  const [candidatas, setCandidatas] = useState<{ id: string; nome: string }[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [criarOpen, setCriarOpen] = useState(false);
-  const [novaOficinaId, setNovaOficinaId] = useState<string>("");
+  const [novoEmail, setNovoEmail] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
+  const [novoNomeOficina, setNovoNomeOficina] = useState("");
+  const [novoTelefone, setNovoTelefone] = useState("");
   const [novaDuracao, setNovaDuracao] = useState<string>("14");
   const [novaDataCustom, setNovaDataCustom] = useState<string>("");
+  const [criando, setCriando] = useState(false);
 
   const [estenderDialog, setEstenderDialog] = useState<DemoOficina | null>(null);
   const [estenderOpcao, setEstenderOpcao] = useState<string>("7");
@@ -888,13 +891,6 @@ const DemosTab = () => {
       .eq("plano", "dev")
       .order("demo_expires_at", { ascending: true, nullsFirst: false });
     setDemos((ds ?? []) as DemoOficina[]);
-
-    const { data: cands } = await supabase
-      .from("oficinas")
-      .select("id, nome, plano, created_at")
-      .not("plano", "in", "(dev,starter,pro)")
-      .order("created_at", { ascending: false });
-    setCandidatas((cands ?? []).map((o) => ({ id: o.id, nome: o.nome })));
     setLoading(false);
   };
 
@@ -920,18 +916,31 @@ const DemosTab = () => {
   };
 
   const criarDemo = async () => {
-    if (!novaOficinaId) return toast.error("Selecione uma oficina");
+    if (!novoEmail.trim()) return toast.error("Informe o e-mail");
+    if (novaSenha.length < 6) return toast.error("Senha deve ter ao menos 6 caracteres");
+    if (!novoNomeOficina.trim()) return toast.error("Informe o nome da oficina");
     const expires = calcExpiracao(novaDuracao, novaDataCustom);
     if (!expires) return toast.error("Defina a duração");
-    const nome = candidatas.find((c) => c.id === novaOficinaId)?.nome ?? "";
-    const { error } = await supabase
-      .from("oficinas")
-      .update({ plano: "dev", demo_expires_at: expires })
-      .eq("id", novaOficinaId);
-    if (error) return toast.error(error.message);
-    toast.success(`Demo ativado para ${nome}!`);
+    setCriando(true);
+    const { data, error } = await supabase.functions.invoke("admin-create-demo", {
+      body: {
+        email: novoEmail.trim().toLowerCase(),
+        senha: novaSenha,
+        nomeOficina: novoNomeOficina.trim(),
+        telefone: novoTelefone.trim() || null,
+        expiresAt: expires,
+      },
+    });
+    setCriando(false);
+    if (error || (data as any)?.error) {
+      return toast.error((data as any)?.error ?? error?.message ?? "Erro ao criar demo");
+    }
+    toast.success(`Demo criado para ${novoNomeOficina}!`);
     setCriarOpen(false);
-    setNovaOficinaId("");
+    setNovoEmail("");
+    setNovaSenha("");
+    setNovoNomeOficina("");
+    setNovoTelefone("");
     setNovaDuracao("14");
     setNovaDataCustom("");
     carregar();
@@ -1086,18 +1095,40 @@ const DemosTab = () => {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Oficina</label>
-              <Select value={novaOficinaId} onValueChange={setNovaOficinaId}>
-                <SelectTrigger><SelectValue placeholder="Selecione uma oficina" /></SelectTrigger>
-                <SelectContent>
-                  {candidatas.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>{o.nome}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground mt-1">
-                Apenas oficinas sem assinatura ativa.
-              </p>
+              <label className="text-xs font-medium text-muted-foreground">Nome da oficina</label>
+              <Input
+                value={novoNomeOficina}
+                onChange={(e) => setNovoNomeOficina(e.target.value)}
+                placeholder="Ex: Restauracar"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">E-mail</label>
+                <Input
+                  type="email"
+                  value={novoEmail}
+                  onChange={(e) => setNovoEmail(e.target.value)}
+                  placeholder="dono@oficina.com"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Senha</label>
+                <Input
+                  type="text"
+                  value={novaSenha}
+                  onChange={(e) => setNovaSenha(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Telefone (opcional)</label>
+              <Input
+                value={novoTelefone}
+                onChange={(e) => setNovoTelefone(e.target.value)}
+                placeholder="(27) 99999-9999"
+              />
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground">Duração</label>
@@ -1122,8 +1153,10 @@ const DemosTab = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCriarOpen(false)}>Cancelar</Button>
-            <Button onClick={criarDemo}>Ativar demo</Button>
+            <Button variant="outline" onClick={() => setCriarOpen(false)} disabled={criando}>Cancelar</Button>
+            <Button onClick={criarDemo} disabled={criando}>
+              {criando ? "Criando..." : "Criar conta demo"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
