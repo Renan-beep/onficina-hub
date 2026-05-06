@@ -210,6 +210,7 @@ const DemoConfig = () => {
       setSiteServicos(Array.isArray(arr) ? arr : []);
       setDigestAtivo(!!(oficina as any).email_digest_ativo);
       setDigestEmail((oficina as any).email_digest || "");
+      setRetencaoAtivo((oficina as any).email_retencao_ativo !== false);
       // mp_access_token é write-only (não retornado ao cliente por segurança)
       setMpPublicKey((oficina as any).mp_public_key || "");
     }
