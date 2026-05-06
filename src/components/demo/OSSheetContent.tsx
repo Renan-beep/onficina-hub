@@ -581,13 +581,13 @@ const OSSheetContent = ({ os, onClose }: Props) => {
     const tel = os.clientes?.telefone?.replace(/\D/g, "") || "";
     const msg =
       `Olá, ${nome}!\n\n` +
-      `O serviço do seu *${marca} ${modelo} - ${placa}* ` +
-      `foi concluído com sucesso!\n\n` +
-      `Pode vir buscar seu veículo. Estamos te esperando aqui na *${oficinaNome}*.\n\n` +
+      `Obrigado por confiar na *${oficinaNome}*!\n\n` +
+      `Esperamos que o serviço do seu ` +
+      `*${marca} ${modelo} - ${placa}* ` +
+      `tenha superado suas expectativas.\n\n` +
       `Sua opinião é muito importante pra nós. ` +
-      `Leva só 30 segundos — avalie nosso atendimento:\n\n` +
-      `${avaliacaoUrl}\n\n` +
-      `Obrigado pela preferência! Ate a proxima.`;
+      `Leva só 30 segundos:\n\n` +
+      `${avaliacaoUrl}`;
     if (!tel) return null;
     return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
   }
@@ -599,14 +599,12 @@ const OSSheetContent = ({ os, onClose }: Props) => {
     const placa = os.veiculos?.placa || "";
     const tel = os.clientes?.telefone?.replace(/\D/g, "") || "";
     const msg =
-      `Ola, ${nome}!\n\n` +
-      `O servico do seu *${marca} ${modelo} - ${placa}* ` +
-      `foi concluido com sucesso!\n\n` +
-      `Pode vir buscar seu veiculo. Estamos te esperando aqui na *${oficinaNome}*.\n\n` +
-      `Sua opiniao e muito importante pra nos. ` +
-      `Leva so 30 segundos — avalie nosso atendimento:\n\n` +
-      `${avaliacaoUrl}\n\n` +
-      `Obrigado pela preferencia!`;
+      `Olá, ${nome}!\n\n` +
+      `Boa notícia! O serviço do seu *${marca} ${modelo} - ${placa}* ` +
+      `foi concluído com sucesso!\n\n` +
+      `Pode vir buscar seu veículo. ` +
+      `Estamos te esperando aqui na *${oficinaNome}*.\n\n` +
+      `Qualquer dúvida, é só chamar!`;
     if (!tel) return null;
     return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
   }
