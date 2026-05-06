@@ -71,8 +71,8 @@ export default function SmokeTest() {
     // 2. RLS
     update("rls", { status: "running" });
     try {
-      const { ms, result } = await timed(() =>
-        supabase.from("ordens_servico").select("id, oficina_id").limit(50)
+      const { ms, result } = await timed(async () =>
+        await supabase.from("ordens_servico").select("id, oficina_id").limit(50)
       );
       if (result.error) {
         update("rls", { status: "warn", message: `Não foi possível verificar: ${result.error.message}`, ms });
