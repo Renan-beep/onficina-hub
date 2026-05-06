@@ -1282,8 +1282,74 @@ const DemosTab = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {/* Credenciais recém-criadas */}
+      <Dialog open={!!credenciaisCriadas} onOpenChange={(o) => !o && setCredenciaisCriadas(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Conta demo criada com sucesso</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 text-sm">
+            <p className="text-muted-foreground">Guarde estas credenciais — a senha não será mostrada novamente.</p>
+            <div className="rounded-md border p-3 space-y-1.5 font-mono text-xs">
+              <div><span className="text-muted-foreground">Oficina:</span> {credenciaisCriadas?.nomeOficina}</div>
+              <div><span className="text-muted-foreground">E-mail:</span> {credenciaisCriadas?.email}</div>
+              <div><span className="text-muted-foreground">Senha:</span> {credenciaisCriadas?.senha}</div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (!credenciaisCriadas) return;
+                navigator.clipboard.writeText(
+                  `Oficina: ${credenciaisCriadas.nomeOficina}\nE-mail: ${credenciaisCriadas.email}\nSenha: ${credenciaisCriadas.senha}`,
+                );
+                toast.success("Copiado");
+              }}
+            >
+              Copiar
+            </Button>
+            <Button onClick={() => setCredenciaisCriadas(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detalhes / editar */}
+      <Dialog open={!!detalhesOf} onOpenChange={(o) => !o && setDetalhesOf(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Detalhes de {detalhesOf?.nome}</DialogTitle>
+          </DialogHeader>
+          {detalhesLoading ? (
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          ) : (
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Nome da oficina</label>
+                <Input value={editNome} onChange={(e) => setEditNome(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">E-mail</label>
+                <Input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Nova senha (deixe vazio para manter)</label>
+                <Input type="text" value={editSenha} onChange={(e) => setEditSenha(e.target.value)} placeholder="Mínimo 6 caracteres" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Telefone</label>
+                <Input value={editTelefone} onChange={(e) => setEditTelefone(e.target.value)} />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDetalhesOf(null)} disabled={salvandoEdit}>Cancelar</Button>
+            <Button onClick={salvarEdit} disabled={salvandoEdit || detalhesLoading}>
+              {salvandoEdit ? "Salvando..." : "Salvar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
-
-export default BackOffice;
