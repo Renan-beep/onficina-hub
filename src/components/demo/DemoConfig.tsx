@@ -859,6 +859,26 @@ const DemoConfig = () => {
           )}
         </div>
 
+        <div className="mt-4 rounded-lg border border-border p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-medium text-foreground">Alertas de inatividade</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Receber e-mail quando o sistema ficar 7 dias sem novas Ordens de Serviço criadas.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={retencaoAtivo}
+                onChange={(e) => salvarRetencao(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              Ativo
+            </label>
+          </div>
+        </div>
+
         </div>
         {/* Google Reviews */}
         <div hidden={section !== "google"}>
