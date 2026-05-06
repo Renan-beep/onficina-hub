@@ -1327,27 +1327,48 @@ const DemoConfig = () => {
             </div>
           </div>
 
-          {/* Galeria de fotos */}
+          {/* Galeria de fotos por serviço */}
           <div className="mt-4 rounded-lg border border-border p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-medium text-foreground">Fotos da oficina e serviços</h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">Aparecem na galeria do site. Opcional.</p>
+            <div className="mb-3">
+              <h3 className="text-sm font-medium text-foreground">Fotos dos serviços</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Selecione um serviço já cadastrado e anexe fotos. Elas aparecem agrupadas no site.
+              </p>
+            </div>
+
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <label className="mb-1 block text-xs text-muted-foreground">Serviço</label>
+                <select
+                  value={fotoServicoId}
+                  onChange={(e) => setFotoServicoId(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                >
+                  <option value="">Selecione um serviço…</option>
+                  {(servicosCatalogo ?? []).map((s: any) => (
+                    <option key={s.id} value={s.id}>{s.nome}</option>
+                  ))}
+                </select>
               </div>
-              <label className={`cursor-pointer rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-all hover:brightness-110 ${uploadingFoto ? "pointer-events-none opacity-50" : ""}`}>
-                {uploadingFoto ? "Enviando..." : "+ Adicionar foto"}
+              <label
+                className={`cursor-pointer rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-110 ${
+                  uploadingFoto || !fotoServicoId ? "pointer-events-none opacity-50" : ""
+                }`}
+              >
+                {uploadingFoto ? "Enviando..." : "+ Anexar fotos"}
                 <input
                   type="file"
                   accept="image/*"
                   multiple
                   className="hidden"
-                  disabled={uploadingFoto}
+                  disabled={uploadingFoto || !fotoServicoId}
                   onChange={async (e) => {
                     const files = Array.from(e.target.files || []);
-                    if (!files.length || !oficina_id) return;
+                    if (!files.length || !oficina_id || !fotoServicoId) return;
+                    const srv = (servicosCatalogo ?? []).find((s: any) => s.id === fotoServicoId);
                     setUploadingFoto(true);
                     try {
-                      const novas: string[] = [];
+                      const novas: SiteFoto[] = [];
                       for (const file of files) {
                         const ext = file.name.split(".").pop() || "jpg";
                         const path = `${oficina_id}/site_${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
@@ -1356,12 +1377,16 @@ const DemoConfig = () => {
                           .upload(path, file, { upsert: false });
                         if (!error) {
                           const { data: u } = supabase.storage.from("oficina-logos").getPublicUrl(path);
-                          novas.push(u.publicUrl);
+                          novas.push({
+                            url: u.publicUrl,
+                            servico_id: fotoServicoId,
+                            servico_nome: (srv as any)?.nome ?? null,
+                          });
                         }
                       }
                       const todas = [...siteFotos, ...novas];
                       setSiteFotos(todas);
-                      await supabase.from("oficinas").update({ site_fotos: todas } as any).eq("id", oficina_id);
+                      await supabase.from("oficinas").update({ site_fotos: todas as any } as any).eq("id", oficina_id);
                       toast.success(`${novas.length} foto(s) adicionada(s)`);
                     } finally {
                       setUploadingFoto(false);
@@ -1371,25 +1396,44 @@ const DemoConfig = () => {
                 />
               </label>
             </div>
+
             {siteFotos.length === 0 ? (
               <p className="text-xs italic text-muted-foreground">Nenhuma foto adicionada ainda.</p>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {siteFotos.map((url, i) => (
-                  <div key={i} className="group relative aspect-square">
-                    <img src={url} alt="" className="h-full w-full rounded-lg border border-border object-cover" />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!oficina_id) return;
-                        const novas = siteFotos.filter((_, j) => j !== i);
-                        setSiteFotos(novas);
-                        await supabase.from("oficinas").update({ site_fotos: novas } as any).eq("id", oficina_id);
-                      }}
-                      className="absolute right-1 top-1 hidden items-center justify-center rounded-full bg-black/70 p-1 text-white hover:bg-red-600 group-hover:flex"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
+              <div className="space-y-4">
+                {Array.from(
+                  siteFotos.reduce((map, f, idx) => {
+                    const key = f.servico_id || "_sem";
+                    const nome = f.servico_nome || "Sem serviço";
+                    const arr = map.get(key) || { nome, items: [] as { foto: SiteFoto; idx: number }[] };
+                    arr.items.push({ foto: f, idx });
+                    map.set(key, arr);
+                    return map;
+                  }, new Map<string, { nome: string; items: { foto: SiteFoto; idx: number }[] }>())
+                ).map(([key, group]) => (
+                  <div key={key}>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {group.nome}
+                    </p>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {group.items.map(({ foto, idx }) => (
+                        <div key={idx} className="group relative aspect-square">
+                          <img src={foto.url} alt="" className="h-full w-full rounded-lg border border-border object-cover" />
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!oficina_id) return;
+                              const novas = siteFotos.filter((_, j) => j !== idx);
+                              setSiteFotos(novas);
+                              await supabase.from("oficinas").update({ site_fotos: novas as any } as any).eq("id", oficina_id);
+                            }}
+                            className="absolute right-1 top-1 hidden items-center justify-center rounded-full bg-black/70 p-1 text-white hover:bg-red-600 group-hover:flex"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 ))}
               </div>
