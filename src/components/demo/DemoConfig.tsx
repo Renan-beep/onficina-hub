@@ -128,7 +128,14 @@ const DemoConfig = () => {
         .eq("id", oficina_id)
         .maybeSingle();
       const fotos = (of as any)?.site_fotos;
-      setSiteFotos(Array.isArray(fotos) ? fotos : []);
+      const arr: SiteFoto[] = Array.isArray(fotos)
+        ? fotos.map((f: any) =>
+            typeof f === "string"
+              ? { url: f, servico_id: null, servico_nome: null }
+              : { url: f.url, servico_id: f.servico_id ?? null, servico_nome: f.servico_nome ?? null }
+          )
+        : [];
+      setSiteFotos(arr);
       const sel = (of as any)?.site_avaliacoes_exibidas;
       setAvaliacoesExibidas(Array.isArray(sel) ? sel : []);
       const { data: avs } = await supabase
