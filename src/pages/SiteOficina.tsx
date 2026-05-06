@@ -265,6 +265,9 @@ const Template2 = ({ data }: { data: SiteData }) => {
         </section>
       )}
 
+      <Galeria fotos={oficina.site_fotos} />
+      <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
+
       <section className="px-4 py-12">
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 text-center text-sm text-zinc-600">
           {oficina.endereco && (
