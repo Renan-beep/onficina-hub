@@ -220,7 +220,9 @@ const MetricasTab = () => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Trial</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              <TitleWithTip title="Trial" tip="Oficinas em período de teste gratuito de 14 dias. Ainda não pagam — quando o trial expira, viram clientes pagantes ou são desativadas." />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{trial}</div>
@@ -229,7 +231,9 @@ const MetricasTab = () => {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Starter</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              <TitleWithTip title="Starter" tip={`Oficinas no plano Starter (R$ ${PRECO_STARTER}/mês). Pipeline de OS, orçamentos, CRM e financeiro básico — 1 usuário.`} />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{starter}</div>
@@ -238,7 +242,9 @@ const MetricasTab = () => {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pro</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              <TitleWithTip title="Pro" tip={`Oficinas no plano Pro (R$ ${PRECO_PRO}/mês). Tudo do Starter + Pátio, agendamento online, site próprio, equipe e suporte prioritário.`} />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{pro}</div>
@@ -247,7 +253,9 @@ const MetricasTab = () => {
         </Card>
         <Card className="border-primary/40">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary">MRR Total</CardTitle>
+            <CardTitle className="text-sm font-medium text-primary">
+              <TitleWithTip title="MRR Total" tip="Monthly Recurring Revenue: receita recorrente mensal estimada. Cálculo: (Starter × R$197) + (Pro × R$297). Não inclui oficinas em trial." />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatBRL(mrr)}</div>
