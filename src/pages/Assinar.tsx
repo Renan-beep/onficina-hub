@@ -106,6 +106,7 @@ const Assinar = () => {
       await new Promise((r) => setTimeout(r, 3000));
       window.location.href = "/painel/assinatura";
     } catch (e) {
+      logError("checkout", e, { plano: targetPlan });
       const msg = e instanceof Error ? e.message : "Erro ao alterar plano";
       toast.error(`Não foi possível alterar o plano: ${msg}`);
       setUpgradingTo(null);
