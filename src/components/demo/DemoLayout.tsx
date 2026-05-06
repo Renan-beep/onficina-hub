@@ -375,25 +375,10 @@ const DemoLayout = ({ activeKey, onNavigate, children }: DemoLayoutProps) => {
               </button>
             ))}
           </div>
-
-          <div className="ml-4 flex items-center gap-2 border-l border-border pl-4">
-            <button
-              type="button"
-              onClick={() => onNavigate("treinamentos")}
-              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                activeKey === "treinamentos"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-primary/15 text-primary hover:bg-primary/25"
-              }`}
-            >
-              <GraduationCap className="h-4 w-4" />
-              Treinamentos
-            </button>
-          </div>
         </nav>
       </header>
 
-      <main className="p-4 lg:p-6">{children}</main>
+      <main className="p-3 sm:p-4 lg:p-6">{children}</main>
     </div>
   );
 };
