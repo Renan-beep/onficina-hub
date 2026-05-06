@@ -112,8 +112,10 @@ const DemoConfig = () => {
   const [savingMp, setSavingMp] = useState(false);
 
   // ===== Fotos e avaliações do site =====
-  const [siteFotos, setSiteFotos] = useState<string[]>([]);
+  type SiteFoto = { url: string; servico_id?: string | null; servico_nome?: string | null };
+  const [siteFotos, setSiteFotos] = useState<SiteFoto[]>([]);
   const [uploadingFoto, setUploadingFoto] = useState(false);
+  const [fotoServicoId, setFotoServicoId] = useState<string>("");
   const [avaliacoesBanco, setAvaliacoesBanco] = useState<any[]>([]);
   const [avaliacoesExibidas, setAvaliacoesExibidas] = useState<string[]>([]);
 
