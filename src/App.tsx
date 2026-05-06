@@ -93,6 +93,7 @@ const App = () => (
                 />
                 <Route path="/termos" element={<Termos />} />
                 <Route path="/privacidade" element={<Privacidade />} />
+                <Route path="/backoffice" element={<BackOffice />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
