@@ -9,6 +9,7 @@ interface Oficina {
   trial_expires_at: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
+  grace_period_until: string | null;
 }
 
 export type UserRole = "dono" | "operador";
