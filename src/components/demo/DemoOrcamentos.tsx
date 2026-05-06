@@ -731,10 +731,18 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
                     disabled={creatingOsId === convertOrc.id}
                     onClick={async () => {
                       const orc = convertOrc;
+                      const fotosParaUpload = [...convertFotosEntrada];
                       setConvertOrc(null);
+                      setConvertKmInicial("");
+                      setConvertFotosEntrada([]);
+                      setConvertFotoPreviews([]);
                       await handleCriarOS(orc, {
                         colaboradorId: convertColaboradorId || null,
                         prazoEstimado: convertPrazo || null,
+                        kmInicial: convertKmInicial
+                          ? parseInt(convertKmInicial, 10)
+                          : null,
+                        fotosEntrada: fotosParaUpload,
                       });
                     }}
                     className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
