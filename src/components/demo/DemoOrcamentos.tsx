@@ -589,7 +589,14 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
 
       <OrcamentoFormModal open={showForm} onOpenChange={setShowForm} orcamentoId={editingId} />
 
-      <Dialog open={!!convertOrc} onOpenChange={(o) => !o && setConvertOrc(null)}>
+      <Dialog open={!!convertOrc} onOpenChange={(o) => {
+        if (!o) {
+          setConvertOrc(null);
+          setConvertKmInicial("");
+          setConvertFotosEntrada([]);
+          setConvertFotoPreviews([]);
+        }
+      }}>
         <DialogContent className="max-w-md">
           {convertOrc && (() => {
             const servicosArr: any[] = Array.isArray(convertOrc.servicos) ? convertOrc.servicos : [];
