@@ -56,8 +56,8 @@ export default function SmokeTest() {
     // 1. Banco
     update("db", { status: "running" });
     try {
-      const { ms, result } = await timed(() =>
-        supabase.from("oficinas").select("id").limit(1)
+      const { ms, result } = await timed(async () =>
+        await supabase.from("oficinas").select("id").limit(1)
       );
       if (result.error) {
         update("db", { status: "error", message: `Banco ERRO: ${result.error.message}`, ms });
