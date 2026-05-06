@@ -262,6 +262,7 @@ const DemoConfig = () => {
         : "Alertas de inatividade desativados.",
     );
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
+  }
 
   async function salvarMp() {
     if (!oficina_id) return;
