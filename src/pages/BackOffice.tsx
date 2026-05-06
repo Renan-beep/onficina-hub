@@ -131,9 +131,10 @@ const BackOffice = () => {
       </header>
 
       <Tabs defaultValue="metricas">
-        <TabsList className="grid w-full grid-cols-5 max-w-3xl">
+        <TabsList className="grid w-full grid-cols-6 max-w-3xl">
           <TabsTrigger value="metricas">Métricas</TabsTrigger>
           <TabsTrigger value="oficinas">Oficinas</TabsTrigger>
+          <TabsTrigger value="demos">Demos</TabsTrigger>
           <TabsTrigger value="notificacoes">Notificações</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
           <TabsTrigger value="diagnostico">Diagnóstico</TabsTrigger>
@@ -144,6 +145,9 @@ const BackOffice = () => {
         </TabsContent>
         <TabsContent value="oficinas" className="mt-6">
           <OficinasTab />
+        </TabsContent>
+        <TabsContent value="demos" className="mt-6">
+          <DemosTab />
         </TabsContent>
         <TabsContent value="notificacoes" className="mt-6">
           <NotificacoesTab />
