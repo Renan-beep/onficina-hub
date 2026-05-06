@@ -990,6 +990,11 @@ const DemosTab = () => {
     }
     toast.success(`Demo criado para ${novoNomeOficina}!`);
     setCriarOpen(false);
+    setCredenciaisCriadas({
+      nomeOficina: novoNomeOficina.trim(),
+      email: novoEmail.trim().toLowerCase(),
+      senha: novaSenha,
+    });
     setNovoEmail("");
     setNovaSenha("");
     setNovoNomeOficina("");
