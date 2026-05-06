@@ -689,44 +689,45 @@ const NotificacoesTab = () => {
 };
 
 /* ==================== FINANCEIRO ==================== */
+interface StripeMetrics {
+  mrr: number;
+  arr: number;
+  active_subscriptions: number;
+  canceled_this_month: number;
+  new_this_month: number;
+  net_growth: number;
+}
+
 const FinanceiroTab = () => {
-  const [stats, setStats] = useState({ mrr: 0, arr: 0, churn: 0, novas: 0 });
+  const [metrics, setMetrics] = useState<StripeMetrics | null>(null);
+  const [metricsError, setMetricsError] = useState<string | null>(null);
+  const [metricsLoading, setMetricsLoading] = useState(true);
   const [historico, setHistorico] = useState<any[]>([]);
   const [oficinasMap, setOficinasMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
+  const fetchStripeMetrics = async () => {
+    setMetricsLoading(true);
+    setMetricsError(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-stripe-metrics");
+      if (error) throw error;
+      setMetrics(data as StripeMetrics);
+    } catch (e: any) {
+      setMetricsError(e?.message ?? "Erro ao buscar métricas do Stripe");
+    } finally {
+      setMetricsLoading(false);
+    }
+  };
+
   useEffect(() => {
+    fetchStripeMetrics();
     (async () => {
       setLoading(true);
-      const { data: ofs } = await supabase.from("oficinas").select("id, nome, plano");
+      const { data: ofs } = await supabase.from("oficinas").select("id, nome");
       const map: Record<string, string> = {};
-      let starter = 0, pro = 0;
-      ofs?.forEach((o) => {
-        map[o.id] = o.nome;
-        if (o.plano === "starter") starter++;
-        if (o.plano === "pro") pro++;
-      });
+      ofs?.forEach((o) => { map[o.id] = o.nome; });
       setOficinasMap(map);
-
-      const mesInicio = new Date();
-      mesInicio.setDate(1);
-      mesInicio.setHours(0, 0, 0, 0);
-
-      // Churn e novas assinaturas via plan_changes
-      const { data: changesMes } = await supabase
-        .from("plan_changes")
-        .select("plano_anterior, plano_novo")
-        .gte("changed_at", mesInicio.toISOString());
-
-      const churn = changesMes?.filter(
-        (c) => (c.plano_anterior === "starter" || c.plano_anterior === "pro") && c.plano_novo === "trial",
-      ).length ?? 0;
-      const novas = changesMes?.filter(
-        (c) => (c.plano_novo === "starter" || c.plano_novo === "pro"),
-      ).length ?? 0;
-
-      const mrr = starter * PRECO_STARTER + pro * PRECO_PRO;
-      setStats({ mrr, arr: mrr * 12, churn, novas });
 
       const trinta = new Date();
       trinta.setDate(trinta.getDate() - 30);
@@ -740,29 +741,63 @@ const FinanceiroTab = () => {
     })();
   }, []);
 
-  if (loading) return <Loader2 className="h-6 w-6 animate-spin text-primary" />;
-
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="border-primary/40">
-          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="MRR Estimado" tip="Monthly Recurring Revenue (Receita Recorrente Mensal). Soma do valor mensal de todos os planos pagos ativos: (Starter × R$197) + (Pro × R$297). Não inclui trials." /></CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold">{formatBRL(stats.mrr)}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="ARR Estimado" tip="Annual Recurring Revenue (Receita Recorrente Anual). Projeção dos próximos 12 meses se a base atual de assinantes for mantida. Cálculo: MRR × 12." /></CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold">{formatBRL(stats.arr)}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Churn do mês" tip="Quantidade de oficinas que cancelaram um plano pago este mês (downgrade de Starter ou Pro para Trial). Quanto menor, melhor — alto churn indica problemas de retenção." /></CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold">{stats.churn}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Novas assinaturas" tip="Quantidade de novas conversões em planos pagos (Starter ou Pro) registradas este mês. Mede a entrada de receita nova na plataforma." /></CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold">{stats.novas}</div></CardContent>
-        </Card>
+      <div className="flex items-center justify-between">
+        <Badge variant="outline" className="gap-1.5 border-emerald-500/40 text-emerald-500">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          Dados reais do Stripe
+        </Badge>
+        <Button variant="outline" size="sm" onClick={fetchStripeMetrics} disabled={metricsLoading}>
+          {metricsLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+          Atualizar
+        </Button>
       </div>
 
+      {metricsError && (
+        <Card className="border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+          {metricsError}
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {metricsLoading && !metrics ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader className="pb-2"><CardTitle className="text-sm"><div className="h-4 w-24 rounded bg-muted animate-pulse" /></CardTitle></CardHeader>
+              <CardContent><div className="h-7 w-20 rounded bg-muted animate-pulse" /></CardContent>
+            </Card>
+          ))
+        ) : (
+          <>
+            <Card className="border-primary/40">
+              <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="MRR (Stripe)" tip="Monthly Recurring Revenue real, calculado a partir das assinaturas ativas no Stripe (live). Anuais são divididas por 12." /></CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold">{formatBRL(metrics?.mrr ?? 0)}</div></CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="ARR (Stripe)" tip="Annual Recurring Revenue real. Cálculo: MRR × 12." /></CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold">{formatBRL(metrics?.arr ?? 0)}</div></CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Assinaturas ativas" tip="Total de assinaturas ativas no Stripe agora." /></CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold">{metrics?.active_subscriptions ?? 0}</div></CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Crescimento líquido (30d)" tip="Novas assinaturas menos cancelamentos nos últimos 30 dias (Stripe)." /></CardTitle></CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {(metrics?.net_growth ?? 0) > 0 ? "+" : ""}{metrics?.net_growth ?? 0}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  +{metrics?.new_this_month ?? 0} novas · -{metrics?.canceled_this_month ?? 0} canceladas
+                </p>
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </div>
+
+      {loading && <Loader2 className="h-6 w-6 animate-spin text-primary" />}
       <Card>
         <CardHeader><CardTitle><TitleWithTip title="Histórico de mudanças de plano (30 dias)" tip="Registro de todas as alterações de plano nos últimos 30 dias: upgrades (trial → starter/pro), downgrades e cancelamentos. Útil para acompanhar movimentação da base." /></CardTitle></CardHeader>
         <CardContent>
