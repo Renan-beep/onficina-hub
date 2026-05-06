@@ -679,19 +679,19 @@ const FinanceiroTab = () => {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="border-primary/40">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">MRR Estimado</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="MRR Estimado" tip="Monthly Recurring Revenue (Receita Recorrente Mensal). Soma do valor mensal de todos os planos pagos ativos: (Starter × R$197) + (Pro × R$297). Não inclui trials." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{formatBRL(stats.mrr)}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">ARR Estimado</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="ARR Estimado" tip="Annual Recurring Revenue (Receita Recorrente Anual). Projeção dos próximos 12 meses se a base atual de assinantes for mantida. Cálculo: MRR × 12." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{formatBRL(stats.arr)}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">Churn do mês</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Churn do mês" tip="Quantidade de oficinas que cancelaram um plano pago este mês (downgrade de Starter ou Pro para Trial). Quanto menor, melhor — alto churn indica problemas de retenção." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{stats.churn}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">Novas assinaturas</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Novas assinaturas" tip="Quantidade de novas conversões em planos pagos (Starter ou Pro) registradas este mês. Mede a entrada de receita nova na plataforma." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{stats.novas}</div></CardContent>
         </Card>
       </div>
