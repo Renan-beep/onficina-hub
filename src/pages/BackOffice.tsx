@@ -986,7 +986,21 @@ const DemosTab = () => {
     });
     setCriando(false);
     if (error || (data as any)?.error) {
-      return toast.error((data as any)?.error ?? error?.message ?? "Erro ao criar demo");
+      let msg = (data as any)?.error ?? error?.message ?? "Erro ao criar demo";
+      // supabase-js perde o body em respostas não-2xx; tentar extrair
+      const ctx = (error as any)?.context;
+      if (ctx && typeof ctx.json === "function") {
+        try {
+          const body = await ctx.json();
+          if (body?.error) msg = body.error;
+        } catch {
+          try {
+            const txt = await ctx.text();
+            if (txt) msg = txt;
+          } catch {}
+        }
+      }
+      return toast.error(msg);
     }
     toast.success(`Demo criado para ${novoNomeOficina}!`);
     setCriarOpen(false);
