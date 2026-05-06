@@ -203,6 +203,28 @@ const MetricasTab = () => {
         osMes: osMesR.count ?? 0,
         orcMes: orcMesR.count ?? 0,
       });
+
+      // Erros recentes (7 dias) agrupados por contexto
+      const seteDias = new Date();
+      seteDias.setDate(seteDias.getDate() - 7);
+      const { data: errLogs } = await supabase
+        .from("error_logs")
+        .select("context, created_at")
+        .gte("created_at", seteDias.toISOString());
+      const agg: Record<string, { total: number; ultimo: string }> = {};
+      errLogs?.forEach((e: any) => {
+        const ctx = e.context ?? "(sem contexto)";
+        if (!agg[ctx]) agg[ctx] = { total: 0, ultimo: e.created_at };
+        agg[ctx].total++;
+        if (e.created_at > agg[ctx].ultimo) agg[ctx].ultimo = e.created_at;
+      });
+      setErros(
+        Object.entries(agg)
+          .map(([context, v]) => ({ context, ...v }))
+          .sort((a, b) => b.total - a.total)
+          .slice(0, 5),
+      );
+
       setLoading(false);
     })();
   }, []);
