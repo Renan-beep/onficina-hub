@@ -30,7 +30,30 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { MoreHorizontal, ShieldCheck, Loader2 } from "lucide-react";
+import { MoreHorizontal, ShieldCheck, Loader2, Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+const InfoTip = ({ text }: { text: string }) => (
+  <TooltipProvider delayDuration={150}>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Mais informações">
+          <Info className="h-3.5 w-3.5" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+        {text}
+      </TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
+);
+
+const TitleWithTip = ({ title, tip, className = "" }: { title: string; tip: string; className?: string }) => (
+  <div className={`flex items-center gap-1.5 ${className}`}>
+    <span>{title}</span>
+    <InfoTip text={tip} />
+  </div>
+);
 
 const SUPER_ADMIN_EMAIL = "onficinasaas@outlook.com";
 const PRECO_STARTER = 197;
