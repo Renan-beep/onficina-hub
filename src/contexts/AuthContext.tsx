@@ -129,6 +129,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const trialExpired =
     !!oficina && !["starter", "pro", "dev"].includes(oficina.plano);
 
+  const isInGracePeriod =
+    oficina?.plano === "starter" &&
+    !!oficina?.grace_period_until &&
+    new Date(oficina.grace_period_until) > new Date();
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
@@ -144,6 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isDono: role === "dono",
         loading,
         trialExpired,
+        isInGracePeriod,
         signOut,
       }}
     >
