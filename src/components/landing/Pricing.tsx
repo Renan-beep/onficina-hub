@@ -53,7 +53,7 @@ const Pricing = () => {
             Planos que cabem no seu bolso
           </h2>
           <p className="text-muted-foreground">
-            Acesso imediato. Garantia de reembolso em até 7 dias.
+            7 dias de acesso Pro inclusos no Starter. Garantia de reembolso em 7 dias.
           </p>
         </div>
 

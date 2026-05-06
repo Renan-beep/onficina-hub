@@ -65,9 +65,9 @@ interface DemoLayoutProps {
 
 const DemoLayout = ({ activeKey, onNavigate, children }: DemoLayoutProps) => {
   const navigate = useNavigate();
-  const { signOut, oficina, oficina_id, isDono } = useAuth();
+  const { signOut, oficina, oficina_id, isDono, isInGracePeriod } = useAuth();
 
-  const isPro = !!oficina?.plano && PRO_PLANS.includes(oficina.plano);
+  const isPro = !!oficina?.plano && (PRO_PLANS.includes(oficina.plano) || isInGracePeriod);
 
   // Operadores não veem Configurações nem Financeiro
   const filteredBase = baseNavItems.filter((it) => {

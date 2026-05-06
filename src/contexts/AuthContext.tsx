@@ -9,6 +9,7 @@ interface Oficina {
   trial_expires_at: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
+  grace_period_until: string | null;
 }
 
 export type UserRole = "dono" | "operador";
@@ -22,6 +23,7 @@ interface AuthContextType {
   isDono: boolean;
   loading: boolean;
   trialExpired: boolean;
+  isInGracePeriod: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -34,6 +36,7 @@ const AuthContext = createContext<AuthContextType>({
   isDono: false,
   loading: true,
   trialExpired: false,
+  isInGracePeriod: false,
   signOut: async () => {},
 });
 
@@ -80,7 +83,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (ofId) {
       const { data } = await supabase
         .from("oficinas")
-        .select("id, nome, plano, trial_expires_at, stripe_customer_id, stripe_subscription_id")
+        .select("id, nome, plano, trial_expires_at, stripe_customer_id, stripe_subscription_id, grace_period_until")
         .eq("id", ofId)
         .maybeSingle();
       setOficina(data);
@@ -126,6 +129,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const trialExpired =
     !!oficina && !["starter", "pro", "dev"].includes(oficina.plano);
 
+  const isInGracePeriod =
+    oficina?.plano === "starter" &&
+    !!oficina?.grace_period_until &&
+    new Date(oficina.grace_period_until) > new Date();
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
@@ -141,6 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isDono: role === "dono",
         loading,
         trialExpired,
+        isInGracePeriod,
         signOut,
       }}
     >

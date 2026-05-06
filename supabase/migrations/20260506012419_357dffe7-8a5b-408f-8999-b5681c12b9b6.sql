@@ -1,0 +1,1 @@
+ALTER TABLE public.oficinas ADD COLUMN IF NOT EXISTS grace_period_until timestamptz;

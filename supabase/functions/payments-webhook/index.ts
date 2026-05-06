@@ -173,6 +173,24 @@ async function upsertSubscription(subscription: any, env: StripeEnv) {
         stripe_subscription_id: subscription.id,
       })
       .eq("id", oficinaId);
+
+    if (plano === "starter") {
+      const { data: of } = await getSupabase()
+        .from("oficinas")
+        .select("grace_period_until")
+        .eq("id", oficinaId)
+        .maybeSingle();
+      if (!of?.grace_period_until) {
+        await getSupabase()
+          .from("oficinas")
+          .update({
+            grace_period_until: new Date(
+              Date.now() + 7 * 24 * 60 * 60 * 1000,
+            ).toISOString(),
+          })
+          .eq("id", oficinaId);
+      }
+    }
   }
 }
 
