@@ -6,7 +6,7 @@ const corsHeaders = {
     'authorization, x-client-info, apikey, content-type',
 }
 
-const SUPORTE_WHATSAPP = 'https://wa.me/5511999999999'
+const SUPORTE_WHATSAPP = 'https://wa.me/5527997750964'
 const ADMIN_URL = 'https://onficina.com/admin'
 
 function parseJwtClaims(token: string): Record<string, unknown> | null {
