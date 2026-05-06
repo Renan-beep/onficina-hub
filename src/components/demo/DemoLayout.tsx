@@ -338,14 +338,15 @@ const DemoLayout = ({ activeKey, onNavigate, children }: DemoLayoutProps) => {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:px-3"
+              title="Sair"
             >
-              <LogOut className="h-4 w-4" /> Sair
+              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </div>
 
-        <nav className="flex items-center overflow-x-auto px-4 lg:px-6">
+        <nav className="flex items-center overflow-x-auto px-3 lg:px-6">
           <div className="flex items-center gap-1">
             {navItems.map((item) => (
               <button
