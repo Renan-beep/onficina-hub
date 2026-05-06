@@ -244,6 +244,25 @@ const DemoConfig = () => {
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
   }
 
+  async function salvarRetencao(novoAtivo: boolean) {
+    if (!oficina_id) return;
+    setRetencaoAtivo(novoAtivo);
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ email_retencao_ativo: novoAtivo } as any)
+      .eq("id", oficina_id);
+    if (error) {
+      toast.error("Erro ao salvar preferência.");
+      setRetencaoAtivo(!novoAtivo);
+      return;
+    }
+    toast.success(
+      novoAtivo
+        ? "Alertas de inatividade ativados."
+        : "Alertas de inatividade desativados.",
+    );
+    qc.invalidateQueries({ queryKey: ["oficina-config"] });
+
   async function salvarMp() {
     if (!oficina_id) return;
     const token = mpToken.trim();
