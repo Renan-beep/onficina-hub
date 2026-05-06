@@ -467,6 +467,7 @@ const OficinasTab = () => {
               <SelectItem value="inativo">Inativo (sem assinatura)</SelectItem>
               <SelectItem value="starter">Starter</SelectItem>
               <SelectItem value="pro">Pro</SelectItem>
+              <SelectItem value="dev">Dev (acesso total, fora das métricas)</SelectItem>
             </SelectContent>
           </Select>
           <DialogFooter>
