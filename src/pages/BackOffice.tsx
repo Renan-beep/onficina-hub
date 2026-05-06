@@ -463,7 +463,7 @@ const OficinasTab = () => {
           <Select value={novoPlano} onValueChange={setNovoPlano}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="trial">Trial</SelectItem>
+              <SelectItem value="inativo">Inativo (sem assinatura)</SelectItem>
               <SelectItem value="starter">Starter</SelectItem>
               <SelectItem value="pro">Pro</SelectItem>
             </SelectContent>
