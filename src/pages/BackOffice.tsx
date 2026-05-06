@@ -1,0 +1,698 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { toast } from "sonner";
+import { MoreHorizontal, ShieldCheck, Loader2 } from "lucide-react";
+
+const SUPER_ADMIN_EMAIL = "onficinasaas@outlook.com";
+const PRECO_STARTER = 197;
+const PRECO_PRO = 297;
+
+type Oficina = {
+  id: string;
+  nome: string;
+  plano: string;
+  created_at: string;
+};
+
+type OficinaRow = Oficina & {
+  total_os: number;
+  ultima_os: string | null;
+};
+
+const formatBRL = (n: number) =>
+  n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const planoBadgeVariant = (plano: string): "default" | "secondary" | "outline" => {
+  if (plano === "pro") return "default";
+  if (plano === "starter") return "secondary";
+  return "outline";
+};
+
+const BackOffice = () => {
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const [authorized, setAuthorized] = useState(false);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      navigate("/login", { replace: true });
+      return;
+    }
+    if (user.email?.toLowerCase() !== SUPER_ADMIN_EMAIL.toLowerCase()) {
+      navigate("/admin", { replace: true });
+      return;
+    }
+    setAuthorized(true);
+  }, [user, authLoading, navigate]);
+
+  if (!authorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background text-foreground p-6 max-w-7xl mx-auto">
+      <header className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <ShieldCheck className="h-7 w-7 text-primary" />
+          <div>
+            <h1 className="text-2xl font-bold">BackOffice ONficina</h1>
+            <p className="text-sm text-muted-foreground">Painel exclusivo do super admin</p>
+          </div>
+        </div>
+        <Badge variant="default" className="text-xs">Super Admin</Badge>
+      </header>
+
+      <Tabs defaultValue="metricas">
+        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
+          <TabsTrigger value="metricas">Métricas</TabsTrigger>
+          <TabsTrigger value="oficinas">Oficinas</TabsTrigger>
+          <TabsTrigger value="notificacoes">Notificações</TabsTrigger>
+          <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="metricas" className="mt-6">
+          <MetricasTab />
+        </TabsContent>
+        <TabsContent value="oficinas" className="mt-6">
+          <OficinasTab />
+        </TabsContent>
+        <TabsContent value="notificacoes" className="mt-6">
+          <NotificacoesTab />
+        </TabsContent>
+        <TabsContent value="financeiro" className="mt-6">
+          <FinanceiroTab />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+/* ==================== MÉTRICAS ==================== */
+const MetricasTab = () => {
+  const [planos, setPlanos] = useState<Record<string, number>>({});
+  const [crescimento, setCrescimento] = useState<{ mes: string; total: number }[]>([]);
+  const [atividade, setAtividade] = useState({ osHoje: 0, osMes: 0, orcMes: 0 });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      const { data: ofs } = await supabase.from("oficinas").select("plano, created_at");
+      const counts: Record<string, number> = {};
+      const porMes: Record<string, number> = {};
+      const seisMesesAtras = new Date();
+      seisMesesAtras.setMonth(seisMesesAtras.getMonth() - 5);
+      seisMesesAtras.setDate(1);
+      seisMesesAtras.setHours(0, 0, 0, 0);
+
+      ofs?.forEach((o) => {
+        counts[o.plano] = (counts[o.plano] || 0) + 1;
+        const d = new Date(o.created_at);
+        if (d >= seisMesesAtras) {
+          const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          porMes[k] = (porMes[k] || 0) + 1;
+        }
+      });
+      setPlanos(counts);
+      setCrescimento(
+        Object.entries(porMes)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([mes, total]) => ({ mes, total })),
+      );
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const mesInicio = new Date(today.getFullYear(), today.getMonth(), 1);
+
+      const [osHojeR, osMesR, orcMesR] = await Promise.all([
+        supabase
+          .from("ordens_servico")
+          .select("*", { count: "exact", head: true })
+          .gte("created_at", today.toISOString()),
+        supabase
+          .from("ordens_servico")
+          .select("*", { count: "exact", head: true })
+          .gte("created_at", mesInicio.toISOString()),
+        supabase
+          .from("orcamentos")
+          .select("*", { count: "exact", head: true })
+          .gte("created_at", mesInicio.toISOString()),
+      ]);
+
+      setAtividade({
+        osHoje: osHojeR.count ?? 0,
+        osMes: osMesR.count ?? 0,
+        orcMes: orcMesR.count ?? 0,
+      });
+      setLoading(false);
+    })();
+  }, []);
+
+  const total = Object.values(planos).reduce((a, b) => a + b, 0) || 1;
+  const trial = planos.trial || 0;
+  const starter = planos.starter || 0;
+  const pro = planos.pro || 0;
+  const mrr = starter * PRECO_STARTER + pro * PRECO_PRO;
+
+  if (loading) return <Loader2 className="h-6 w-6 animate-spin text-primary" />;
+
+  const maxBar = Math.max(...crescimento.map((c) => c.total), 1);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Trial</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{trial}</div>
+            <p className="text-xs text-muted-foreground">{((trial / total) * 100).toFixed(1)}% do total</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Starter</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{starter}</div>
+            <p className="text-xs text-muted-foreground">{formatBRL(starter * PRECO_STARTER)}/mês</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Pro</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{pro}</div>
+            <p className="text-xs text-muted-foreground">{formatBRL(pro * PRECO_PRO)}/mês</p>
+          </CardContent>
+        </Card>
+        <Card className="border-primary/40">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-primary">MRR Total</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatBRL(mrr)}</div>
+            <p className="text-xs text-muted-foreground">Receita recorrente mensal</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Crescimento (últimos 6 meses)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {crescimento.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Sem dados.</p>
+          ) : (
+            <div className="flex items-end gap-3 h-48">
+              {crescimento.map((c) => (
+                <div key={c.mes} className="flex-1 flex flex-col items-center gap-2">
+                  <div className="text-xs font-medium">{c.total}</div>
+                  <div
+                    className="w-full bg-primary rounded-t"
+                    style={{ height: `${(c.total / maxBar) * 100}%`, minHeight: 4 }}
+                  />
+                  <div className="text-xs text-muted-foreground">{c.mes}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">OS hoje</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold">{atividade.osHoje}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">OS este mês</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold">{atividade.osMes}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Orçamentos este mês</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold">{atividade.orcMes}</div></CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+/* ==================== OFICINAS ==================== */
+const OficinasTab = () => {
+  const [rows, setRows] = useState<OficinaRow[]>([]);
+  const [busca, setBusca] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [planoDialog, setPlanoDialog] = useState<Oficina | null>(null);
+  const [novoPlano, setNovoPlano] = useState("trial");
+  const [notifDialog, setNotifDialog] = useState<Oficina | null>(null);
+  const [notifMsg, setNotifMsg] = useState("");
+
+  const carregar = async () => {
+    setLoading(true);
+    const { data: ofs } = await supabase
+      .from("oficinas")
+      .select("id, nome, plano, created_at")
+      .order("created_at", { ascending: false });
+
+    const ids = (ofs ?? []).map((o) => o.id);
+    let osMap: Record<string, { total: number; ultima: string | null }> = {};
+    if (ids.length > 0) {
+      const { data: os } = await supabase
+        .from("ordens_servico")
+        .select("oficina_id, created_at")
+        .in("oficina_id", ids);
+      os?.forEach((o) => {
+        const m = osMap[o.oficina_id] ?? { total: 0, ultima: null };
+        m.total += 1;
+        if (!m.ultima || o.created_at > m.ultima) m.ultima = o.created_at;
+        osMap[o.oficina_id] = m;
+      });
+    }
+    setRows(
+      (ofs ?? []).map((o) => ({
+        ...o,
+        total_os: osMap[o.id]?.total ?? 0,
+        ultima_os: osMap[o.id]?.ultima ?? null,
+      })),
+    );
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    carregar();
+  }, []);
+
+  const filtradas = useMemo(
+    () => rows.filter((r) => r.nome.toLowerCase().includes(busca.toLowerCase())),
+    [rows, busca],
+  );
+
+  const alterarPlano = async () => {
+    if (!planoDialog) return;
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ plano: novoPlano })
+      .eq("id", planoDialog.id);
+    if (error) return toast.error(error.message);
+    toast.success(`Plano de ${planoDialog.nome} alterado para ${novoPlano}`);
+    setPlanoDialog(null);
+    carregar();
+  };
+
+  const enviarNotif = async () => {
+    if (!notifDialog || !notifMsg.trim()) return;
+    const { error } = await supabase
+      .from("notificacoes_sistema")
+      .insert({ oficina_id: notifDialog.id, mensagem: notifMsg.trim() });
+    if (error) return toast.error(error.message);
+    toast.success("Notificação enviada");
+    setNotifDialog(null);
+    setNotifMsg("");
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Oficinas cadastradas</CardTitle>
+        <Input
+          placeholder="Buscar por nome..."
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          className="max-w-sm mt-2"
+        />
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nome</TableHead>
+                <TableHead>Plano</TableHead>
+                <TableHead>Criada em</TableHead>
+                <TableHead>Total OS</TableHead>
+                <TableHead>Última OS</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtradas.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="font-medium">{r.nome}</TableCell>
+                  <TableCell>
+                    <Badge variant={planoBadgeVariant(r.plano)}>{r.plano}</Badge>
+                  </TableCell>
+                  <TableCell>{new Date(r.created_at).toLocaleDateString("pt-BR")}</TableCell>
+                  <TableCell>{r.total_os}</TableCell>
+                  <TableCell>
+                    {r.ultima_os ? new Date(r.ultima_os).toLocaleDateString("pt-BR") : "—"}
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setPlanoDialog(r);
+                            setNovoPlano(r.plano);
+                          }}
+                        >
+                          Alterar plano
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setNotifDialog(r)}>
+                          Enviar notificação
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {filtradas.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                    Nenhuma oficina encontrada.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+
+      <Dialog open={!!planoDialog} onOpenChange={(o) => !o && setPlanoDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alterar plano de {planoDialog?.nome}</DialogTitle>
+          </DialogHeader>
+          <Select value={novoPlano} onValueChange={setNovoPlano}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="trial">Trial</SelectItem>
+              <SelectItem value="starter">Starter</SelectItem>
+              <SelectItem value="pro">Pro</SelectItem>
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPlanoDialog(null)}>Cancelar</Button>
+            <Button onClick={alterarPlano}>Confirmar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!notifDialog} onOpenChange={(o) => !o && setNotifDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Enviar notificação para {notifDialog?.nome}</DialogTitle>
+          </DialogHeader>
+          <Textarea
+            value={notifMsg}
+            onChange={(e) => setNotifMsg(e.target.value.slice(0, 300))}
+            placeholder="Mensagem (máx 300 caracteres)"
+            rows={4}
+          />
+          <p className="text-xs text-muted-foreground">{notifMsg.length}/300</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNotifDialog(null)}>Cancelar</Button>
+            <Button onClick={enviarNotif} disabled={!notifMsg.trim()}>Enviar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+};
+
+/* ==================== NOTIFICAÇÕES ==================== */
+const NotificacoesTab = () => {
+  const [oficinas, setOficinas] = useState<Oficina[]>([]);
+  const [destino, setDestino] = useState("all");
+  const [msg, setMsg] = useState("");
+  const [historico, setHistorico] = useState<any[]>([]);
+  const [enviando, setEnviando] = useState(false);
+
+  const carregar = async () => {
+    const { data: ofs } = await supabase
+      .from("oficinas")
+      .select("id, nome, plano, created_at")
+      .order("nome");
+    setOficinas(ofs ?? []);
+
+    const { data: hist } = await supabase
+      .from("notificacoes_sistema")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(20);
+    setHistorico(hist ?? []);
+  };
+
+  useEffect(() => {
+    carregar();
+  }, []);
+
+  const enviar = async () => {
+    if (!msg.trim()) return;
+    setEnviando(true);
+    if (destino === "all") {
+      const { error } = await supabase
+        .from("notificacoes_sistema")
+        .insert(oficinas.map((o) => ({ oficina_id: o.id, mensagem: msg.trim() })));
+      if (error) {
+        toast.error(error.message);
+        setEnviando(false);
+        return;
+      }
+    } else {
+      const { error } = await supabase
+        .from("notificacoes_sistema")
+        .insert({ oficina_id: destino, mensagem: msg.trim() });
+      if (error) {
+        toast.error(error.message);
+        setEnviando(false);
+        return;
+      }
+    }
+    toast.success("Notificação enviada");
+    setMsg("");
+    setEnviando(false);
+    carregar();
+  };
+
+  const nomeOficina = (id: string | null) =>
+    id ? oficinas.find((o) => o.id === id)?.nome ?? "—" : "Global";
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader><CardTitle>Enviar notificação</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <Select value={destino} onValueChange={setDestino}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as oficinas</SelectItem>
+              {oficinas.map((o) => (
+                <SelectItem key={o.id} value={o.id}>{o.nome}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Textarea
+            value={msg}
+            onChange={(e) => setMsg(e.target.value.slice(0, 300))}
+            placeholder="Mensagem (máx 300 caracteres)"
+            rows={4}
+          />
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-muted-foreground">{msg.length}/300</span>
+            <Button onClick={enviar} disabled={!msg.trim() || enviando}>
+              {enviando && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Enviar notificação
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Histórico (últimas 20)</CardTitle></CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Data</TableHead>
+                <TableHead>Destino</TableHead>
+                <TableHead>Mensagem</TableHead>
+                <TableHead>Lida</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {historico.map((h) => (
+                <TableRow key={h.id}>
+                  <TableCell>{new Date(h.created_at).toLocaleString("pt-BR")}</TableCell>
+                  <TableCell>{nomeOficina(h.oficina_id)}</TableCell>
+                  <TableCell className="max-w-md truncate">{h.mensagem}</TableCell>
+                  <TableCell>{h.lida ? "Sim" : "Não"}</TableCell>
+                </TableRow>
+              ))}
+              {historico.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    Nenhuma notificação enviada.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+/* ==================== FINANCEIRO ==================== */
+const FinanceiroTab = () => {
+  const [stats, setStats] = useState({ mrr: 0, arr: 0, churn: 0, novas: 0 });
+  const [historico, setHistorico] = useState<any[]>([]);
+  const [oficinasMap, setOficinasMap] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      const { data: ofs } = await supabase.from("oficinas").select("id, nome, plano, updated_at");
+      const map: Record<string, string> = {};
+      let starter = 0, pro = 0;
+      ofs?.forEach((o) => {
+        map[o.id] = o.nome;
+        if (o.plano === "starter") starter++;
+        if (o.plano === "pro") pro++;
+      });
+      setOficinasMap(map);
+
+      const mesInicio = new Date();
+      mesInicio.setDate(1);
+      mesInicio.setHours(0, 0, 0, 0);
+
+      const churn = ofs?.filter(
+        (o) => o.plano === "trial" && new Date(o.updated_at) >= mesInicio,
+      ).length ?? 0;
+      const novas = ofs?.filter(
+        (o) =>
+          (o.plano === "starter" || o.plano === "pro") &&
+          new Date(o.updated_at) >= mesInicio,
+      ).length ?? 0;
+
+      const mrr = starter * PRECO_STARTER + pro * PRECO_PRO;
+      setStats({ mrr, arr: mrr * 12, churn, novas });
+
+      const trinta = new Date();
+      trinta.setDate(trinta.getDate() - 30);
+      const { data: hist } = await supabase
+        .from("plan_changes")
+        .select("*")
+        .gte("changed_at", trinta.toISOString())
+        .order("changed_at", { ascending: false });
+      setHistorico(hist ?? []);
+      setLoading(false);
+    })();
+  }, []);
+
+  if (loading) return <Loader2 className="h-6 w-6 animate-spin text-primary" />;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="border-primary/40">
+          <CardHeader className="pb-2"><CardTitle className="text-sm">MRR Estimado</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold">{formatBRL(stats.mrr)}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">ARR Estimado</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold">{formatBRL(stats.arr)}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Churn do mês</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold">{stats.churn}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Novas assinaturas</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold">{stats.novas}</div></CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader><CardTitle>Histórico de mudanças de plano (30 dias)</CardTitle></CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Data</TableHead>
+                <TableHead>Oficina</TableHead>
+                <TableHead>De</TableHead>
+                <TableHead>Para</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {historico.map((h) => (
+                <TableRow key={h.id}>
+                  <TableCell>{new Date(h.changed_at).toLocaleString("pt-BR")}</TableCell>
+                  <TableCell>{oficinasMap[h.oficina_id] ?? "—"}</TableCell>
+                  <TableCell><Badge variant="outline">{h.plano_anterior ?? "—"}</Badge></TableCell>
+                  <TableCell><Badge variant={planoBadgeVariant(h.plano_novo)}>{h.plano_novo}</Badge></TableCell>
+                </TableRow>
+              ))}
+              {historico.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    Nenhuma mudança nos últimos 30 dias.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default BackOffice;
