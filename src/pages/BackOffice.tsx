@@ -598,7 +598,7 @@ const FinanceiroTab = () => {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      const { data: ofs } = await supabase.from("oficinas").select("id, nome, plano, updated_at");
+      const { data: ofs } = await supabase.from("oficinas").select("id, nome, plano");
       const map: Record<string, string> = {};
       let starter = 0, pro = 0;
       ofs?.forEach((o) => {
@@ -612,13 +612,17 @@ const FinanceiroTab = () => {
       mesInicio.setDate(1);
       mesInicio.setHours(0, 0, 0, 0);
 
-      const churn = ofs?.filter(
-        (o) => o.plano === "trial" && new Date(o.updated_at) >= mesInicio,
+      // Churn e novas assinaturas via plan_changes
+      const { data: changesMes } = await supabase
+        .from("plan_changes")
+        .select("plano_anterior, plano_novo")
+        .gte("changed_at", mesInicio.toISOString());
+
+      const churn = changesMes?.filter(
+        (c) => (c.plano_anterior === "starter" || c.plano_anterior === "pro") && c.plano_novo === "trial",
       ).length ?? 0;
-      const novas = ofs?.filter(
-        (o) =>
-          (o.plano === "starter" || o.plano === "pro") &&
-          new Date(o.updated_at) >= mesInicio,
+      const novas = changesMes?.filter(
+        (c) => (c.plano_novo === "starter" || c.plano_novo === "pro"),
       ).length ?? 0;
 
       const mrr = starter * PRECO_STARTER + pro * PRECO_PRO;
