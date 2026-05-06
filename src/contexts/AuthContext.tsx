@@ -36,6 +36,7 @@ const AuthContext = createContext<AuthContextType>({
   isDono: false,
   loading: true,
   trialExpired: false,
+  isInGracePeriod: false,
   signOut: async () => {},
 });
 
