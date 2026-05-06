@@ -810,6 +810,7 @@ export type Database = {
           email_retencao_ativo: boolean
           endereco: string | null
           google_review_url: string | null
+          grace_period_until: string | null
           id: string
           landing_ativo: boolean | null
           landing_descricao: string | null
@@ -837,6 +838,7 @@ export type Database = {
           email_retencao_ativo?: boolean
           endereco?: string | null
           google_review_url?: string | null
+          grace_period_until?: string | null
           id?: string
           landing_ativo?: boolean | null
           landing_descricao?: string | null
@@ -864,6 +866,7 @@ export type Database = {
           email_retencao_ativo?: boolean
           endereco?: string | null
           google_review_url?: string | null
+          grace_period_until?: string | null
           id?: string
           landing_ativo?: boolean | null
           landing_descricao?: string | null
