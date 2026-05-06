@@ -738,6 +738,38 @@ export type Database = {
         }
         Relationships: []
       }
+      notificacoes_sistema: {
+        Row: {
+          created_at: string
+          id: string
+          lida: boolean
+          mensagem: string
+          oficina_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lida?: boolean
+          mensagem: string
+          oficina_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lida?: boolean
+          mensagem?: string
+          oficina_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notificacoes_sistema_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       oficinas: {
         Row: {
           auth_user_id: string | null
@@ -1196,6 +1228,38 @@ export type Database = {
             columns: ["fornecedor_id"]
             isOneToOne: false
             referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_changes: {
+        Row: {
+          changed_at: string
+          id: string
+          oficina_id: string | null
+          plano_anterior: string | null
+          plano_novo: string | null
+        }
+        Insert: {
+          changed_at?: string
+          id?: string
+          oficina_id?: string | null
+          plano_anterior?: string | null
+          plano_novo?: string | null
+        }
+        Update: {
+          changed_at?: string
+          id?: string
+          oficina_id?: string | null
+          plano_anterior?: string | null
+          plano_novo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_changes_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
             referencedColumns: ["id"]
           },
         ]
