@@ -377,6 +377,36 @@ export type Database = {
         }
         Relationships: []
       }
+      error_logs: {
+        Row: {
+          context: string | null
+          created_at: string
+          extra: Json | null
+          id: string
+          message: string | null
+          url: string | null
+          user_id: string | null
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          extra?: Json | null
+          id?: string
+          message?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          extra?: Json | null
+          id?: string
+          message?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       estoque_equipamentos: {
         Row: {
           ativo: boolean

@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+import { logError } from "@/lib/logError";
 
 const plans = [
   {
@@ -81,6 +82,7 @@ const Assinar = () => {
       if (!data?.url) throw new Error("URL do portal não recebida");
       window.open(data.url, "_blank");
     } catch (e) {
+      logError("portal-assinatura", e);
       const msg = e instanceof Error ? e.message : "Erro ao abrir portal";
       toast.error(`Não foi possível abrir o portal: ${msg}`);
     } finally {
@@ -104,6 +106,7 @@ const Assinar = () => {
       await new Promise((r) => setTimeout(r, 3000));
       window.location.href = "/painel/assinatura";
     } catch (e) {
+      logError("checkout", e, { plano: targetPlan });
       const msg = e instanceof Error ? e.message : "Erro ao alterar plano";
       toast.error(`Não foi possível alterar o plano: ${msg}`);
       setUpgradingTo(null);

@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import { publicUrl } from "@/lib/publicUrl";
+import { logError } from "@/lib/logError";
 import {
   Phone,
   Copy,
@@ -290,6 +291,9 @@ const OSSheetContent = ({ os, onClose }: Props) => {
       queryClient.invalidateQueries({ queryKey: ["ordens_servico"] });
       queryClient.invalidateQueries({ queryKey: ["os_movimentacoes", os.id] });
       toast.success(descricao);
+    } catch (err) {
+      logError("avancarEtapa", err, { osId: os.id, stage: stageNovo });
+      toast.error("Erro ao avançar etapa.");
     } finally {
       setAvancando(false);
     }

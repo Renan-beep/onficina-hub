@@ -149,6 +149,7 @@ const MetricasTab = () => {
   const [planos, setPlanos] = useState<Record<string, number>>({});
   const [crescimento, setCrescimento] = useState<{ mes: string; total: number }[]>([]);
   const [atividade, setAtividade] = useState({ osHoje: 0, osMes: 0, orcMes: 0 });
+  const [erros, setErros] = useState<{ context: string; total: number; ultimo: string }[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -202,6 +203,28 @@ const MetricasTab = () => {
         osMes: osMesR.count ?? 0,
         orcMes: orcMesR.count ?? 0,
       });
+
+      // Erros recentes (7 dias) agrupados por contexto
+      const seteDias = new Date();
+      seteDias.setDate(seteDias.getDate() - 7);
+      const { data: errLogs } = await supabase
+        .from("error_logs")
+        .select("context, created_at")
+        .gte("created_at", seteDias.toISOString());
+      const agg: Record<string, { total: number; ultimo: string }> = {};
+      errLogs?.forEach((e: any) => {
+        const ctx = e.context ?? "(sem contexto)";
+        if (!agg[ctx]) agg[ctx] = { total: 0, ultimo: e.created_at };
+        agg[ctx].total++;
+        if (e.created_at > agg[ctx].ultimo) agg[ctx].ultimo = e.created_at;
+      });
+      setErros(
+        Object.entries(agg)
+          .map(([context, v]) => ({ context, ...v }))
+          .sort((a, b) => b.total - a.total)
+          .slice(0, 5),
+      );
+
       setLoading(false);
     })();
   }, []);
@@ -305,6 +328,43 @@ const MetricasTab = () => {
           <CardContent><div className="text-2xl font-bold">{atividade.orcMes}</div></CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            <TitleWithTip
+              title="Erros recentes (7 dias)"
+              tip="Top 5 contextos com mais erros registrados nos últimos 7 dias. Útil para detectar regressões e priorizar correções."
+            />
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {erros.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum erro registrado nos últimos 7 dias. ✅</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Contexto</TableHead>
+                  <TableHead className="text-right">Ocorrências</TableHead>
+                  <TableHead>Último</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {erros.map((e) => (
+                  <TableRow key={e.context}>
+                    <TableCell className="font-mono text-xs">{e.context}</TableCell>
+                    <TableCell className="text-right font-bold">{e.total}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {new Date(e.ultimo).toLocaleString("pt-BR")}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };
