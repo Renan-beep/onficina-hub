@@ -25,6 +25,7 @@ import Termos from "./pages/Termos";
 import Privacidade from "./pages/Privacidade";
 import RecuperarSenha from "./pages/RecuperarSenha";
 import RedefinirSenha from "./pages/RedefinirSenha";
+import BackOffice from "./pages/BackOffice";
 
 // Code-splitting: rotas pesadas/menos críticas carregam sob demanda
 const Admin = lazy(() => import("./pages/Admin"));
