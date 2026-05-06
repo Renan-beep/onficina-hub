@@ -63,7 +63,7 @@ const DemoConfig = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("oficinas")
-        .select("id, nome, telefone, plano, trial_expires_at, google_review_url, logo_url, cnpj, endereco, slug, landing_template, landing_ativo, landing_descricao, landing_servicos_exibidos, email_digest_ativo, email_digest, mp_public_key")
+        .select("id, nome, telefone, plano, trial_expires_at, google_review_url, logo_url, cnpj, endereco, slug, landing_template, landing_ativo, landing_descricao, landing_servicos_exibidos, email_digest_ativo, email_digest, email_retencao_ativo, mp_public_key")
         .eq("id", oficina_id!)
         .maybeSingle();
       return data;
@@ -103,6 +103,7 @@ const DemoConfig = () => {
   // ===== Notificações por e-mail =====
   const [digestAtivo, setDigestAtivo] = useState(false);
   const [digestEmail, setDigestEmail] = useState("");
+  const [retencaoAtivo, setRetencaoAtivo] = useState(true);
   const [savingDigest, setSavingDigest] = useState(false);
 
   // ===== Mercado Pago =====
@@ -209,6 +210,7 @@ const DemoConfig = () => {
       setSiteServicos(Array.isArray(arr) ? arr : []);
       setDigestAtivo(!!(oficina as any).email_digest_ativo);
       setDigestEmail((oficina as any).email_digest || "");
+      setRetencaoAtivo((oficina as any).email_retencao_ativo !== false);
       // mp_access_token é write-only (não retornado ao cliente por segurança)
       setMpPublicKey((oficina as any).mp_public_key || "");
     }
@@ -238,6 +240,26 @@ const DemoConfig = () => {
     }
     toast.success(
       novoAtivo ? "Resumo diário ativado!" : "Resumo diário desativado.",
+    );
+    qc.invalidateQueries({ queryKey: ["oficina-config"] });
+  }
+
+  async function salvarRetencao(novoAtivo: boolean) {
+    if (!oficina_id) return;
+    setRetencaoAtivo(novoAtivo);
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ email_retencao_ativo: novoAtivo } as any)
+      .eq("id", oficina_id);
+    if (error) {
+      toast.error("Erro ao salvar preferência.");
+      setRetencaoAtivo(!novoAtivo);
+      return;
+    }
+    toast.success(
+      novoAtivo
+        ? "Alertas de inatividade ativados."
+        : "Alertas de inatividade desativados.",
     );
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
   }
@@ -835,6 +857,26 @@ const DemoConfig = () => {
               </button>
             </div>
           )}
+        </div>
+
+        <div className="mt-4 rounded-lg border border-border p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-medium text-foreground">Alertas de inatividade</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Receber e-mail quando o sistema ficar 7 dias sem novas Ordens de Serviço criadas.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={retencaoAtivo}
+                onChange={(e) => salvarRetencao(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              Ativo
+            </label>
+          </div>
         </div>
 
         </div>
