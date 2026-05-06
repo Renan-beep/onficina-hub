@@ -129,7 +129,7 @@ const BackOffice = () => {
         </TabsList>
 
         <TabsContent value="metricas" className="mt-6">
-          <MetricsTab />
+          <MetricasTab />
         </TabsContent>
         <TabsContent value="oficinas" className="mt-6">
           <OficinasTab />
@@ -142,24 +142,6 @@ const BackOffice = () => {
         </TabsContent>
         <TabsContent value="diagnostico" className="mt-6">
           <SmokeTest />
-        </TabsContent>
-          <TabsTrigger value="metricas">Métricas</TabsTrigger>
-          <TabsTrigger value="oficinas">Oficinas</TabsTrigger>
-          <TabsTrigger value="notificacoes">Notificações</TabsTrigger>
-          <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="metricas" className="mt-6">
-          <MetricasTab />
-        </TabsContent>
-        <TabsContent value="oficinas" className="mt-6">
-          <OficinasTab />
-        </TabsContent>
-        <TabsContent value="notificacoes" className="mt-6">
-          <NotificacoesTab />
-        </TabsContent>
-        <TabsContent value="financeiro" className="mt-6">
-          <FinanceiroTab />
         </TabsContent>
       </Tabs>
     </div>
