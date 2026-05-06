@@ -807,6 +807,7 @@ export type Database = {
           created_at: string
           email_digest: string | null
           email_digest_ativo: boolean
+          email_retencao_ativo: boolean
           endereco: string | null
           google_review_url: string | null
           id: string
@@ -825,6 +826,7 @@ export type Database = {
           stripe_subscription_id: string | null
           telefone: string | null
           trial_expires_at: string | null
+          ultimo_email_retencao: string | null
         }
         Insert: {
           auth_user_id?: string | null
@@ -832,6 +834,7 @@ export type Database = {
           created_at?: string
           email_digest?: string | null
           email_digest_ativo?: boolean
+          email_retencao_ativo?: boolean
           endereco?: string | null
           google_review_url?: string | null
           id?: string
@@ -850,6 +853,7 @@ export type Database = {
           stripe_subscription_id?: string | null
           telefone?: string | null
           trial_expires_at?: string | null
+          ultimo_email_retencao?: string | null
         }
         Update: {
           auth_user_id?: string | null
@@ -857,6 +861,7 @@ export type Database = {
           created_at?: string
           email_digest?: string | null
           email_digest_ativo?: boolean
+          email_retencao_ativo?: boolean
           endereco?: string | null
           google_review_url?: string | null
           id?: string
@@ -875,6 +880,7 @@ export type Database = {
           stripe_subscription_id?: string | null
           telefone?: string | null
           trial_expires_at?: string | null
+          ultimo_email_retencao?: string | null
         }
         Relationships: []
       }
