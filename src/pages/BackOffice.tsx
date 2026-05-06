@@ -1118,6 +1118,9 @@ const DemosTab = () => {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => abrirDetalhes(d)}>
+                            Ver / editar detalhes
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => setEstenderDialog(d)}>
                             Estender demo
                           </DropdownMenuItem>
