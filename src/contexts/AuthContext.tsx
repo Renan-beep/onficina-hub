@@ -25,6 +25,7 @@ interface AuthContextType {
   loading: boolean;
   trialExpired: boolean;
   isInGracePeriod: boolean;
+  isDemo: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -38,6 +39,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   trialExpired: false,
   isInGracePeriod: false,
+  isDemo: false,
   signOut: async () => {},
 });
 
