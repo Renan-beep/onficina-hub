@@ -21,7 +21,7 @@ const PLAN_META: Record<
 };
 
 const PainelAssinatura = () => {
-  const { oficina, oficina_id, loading, isInGracePeriod } = useAuth();
+  const { oficina, oficina_id, loading, isInGracePeriod, isDemo } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [openingPortal, setOpeningPortal] = useState(false);
@@ -163,6 +163,29 @@ const PainelAssinatura = () => {
         <div className="flex justify-center">
           <Logo size="md" />
         </div>
+
+        {isDemo && oficina?.demo_expires_at && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+            <p className="text-sm font-semibold text-amber-400">Conta demo ativa</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Você tem acesso completo ao plano Pro. Este acesso expira em{" "}
+              {Math.max(
+                0,
+                Math.ceil(
+                  (new Date(oficina.demo_expires_at).getTime() - Date.now()) /
+                    (1000 * 60 * 60 * 24),
+                ),
+              )}{" "}
+              dia(s).
+            </p>
+            <button
+              onClick={() => navigate("/assinar")}
+              className="mt-3 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-400"
+            >
+              Assinar para manter o acesso
+            </button>
+          </div>
+        )}
 
         {syncing && (
           <Card className="flex items-center gap-3 p-4 border-primary/40 bg-primary/5">

@@ -805,6 +805,7 @@ export type Database = {
           auth_user_id: string | null
           cnpj: string | null
           created_at: string
+          demo_expires_at: string | null
           email_digest: string | null
           email_digest_ativo: boolean
           email_retencao_ativo: boolean
@@ -833,6 +834,7 @@ export type Database = {
           auth_user_id?: string | null
           cnpj?: string | null
           created_at?: string
+          demo_expires_at?: string | null
           email_digest?: string | null
           email_digest_ativo?: boolean
           email_retencao_ativo?: boolean
@@ -861,6 +863,7 @@ export type Database = {
           auth_user_id?: string | null
           cnpj?: string | null
           created_at?: string
+          demo_expires_at?: string | null
           email_digest?: string | null
           email_digest_ativo?: boolean
           email_retencao_ativo?: boolean

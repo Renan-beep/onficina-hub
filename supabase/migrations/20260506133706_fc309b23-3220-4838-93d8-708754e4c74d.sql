@@ -1,0 +1,1 @@
+ALTER TABLE public.oficinas ADD COLUMN IF NOT EXISTS demo_expires_at timestamptz;

@@ -10,6 +10,7 @@ interface Oficina {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   grace_period_until: string | null;
+  demo_expires_at: string | null;
 }
 
 export type UserRole = "dono" | "operador";
@@ -24,6 +25,7 @@ interface AuthContextType {
   loading: boolean;
   trialExpired: boolean;
   isInGracePeriod: boolean;
+  isDemo: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -37,6 +39,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   trialExpired: false,
   isInGracePeriod: false,
+  isDemo: false,
   signOut: async () => {},
 });
 
@@ -83,7 +86,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (ofId) {
       const { data } = await supabase
         .from("oficinas")
-        .select("id, nome, plano, trial_expires_at, stripe_customer_id, stripe_subscription_id, grace_period_until")
+        .select("id, nome, plano, trial_expires_at, stripe_customer_id, stripe_subscription_id, grace_period_until, demo_expires_at")
         .eq("id", ofId)
         .maybeSingle();
       setOficina(data);
@@ -125,14 +128,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const user = session?.user ?? null;
   const oficina_id = memberOficinaId ?? oficina?.id ?? user?.user_metadata?.oficina_id ?? null;
 
-  // Sem trial: somente planos pagos (ou conta dev) liberam acesso
+  const isDemoExpired =
+    oficina?.plano === "dev" &&
+    !!oficina?.demo_expires_at &&
+    new Date(oficina.demo_expires_at) < new Date();
+
+  // Sem trial: somente planos pagos (ou conta dev ativa) liberam acesso
   const trialExpired =
-    !!oficina && !["starter", "pro", "dev"].includes(oficina.plano);
+    (!!oficina && !["starter", "pro", "dev"].includes(oficina.plano)) ||
+    isDemoExpired;
 
   const isInGracePeriod =
     oficina?.plano === "starter" &&
     !!oficina?.grace_period_until &&
     new Date(oficina.grace_period_until) > new Date();
+
+  const isDemo = oficina?.plano === "dev" && !isDemoExpired;
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -150,6 +161,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         loading,
         trialExpired,
         isInGracePeriod,
+        isDemo,
         signOut,
       }}
     >

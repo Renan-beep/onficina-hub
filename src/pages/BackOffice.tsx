@@ -30,7 +30,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { MoreHorizontal, ShieldCheck, Loader2, Info } from "lucide-react";
+import { MoreHorizontal, ShieldCheck, Loader2, Info, AlertTriangle, Plus } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import SmokeTest from "@/components/admin/SmokeTest";
 
@@ -121,9 +131,10 @@ const BackOffice = () => {
       </header>
 
       <Tabs defaultValue="metricas">
-        <TabsList className="grid w-full grid-cols-5 max-w-3xl">
+        <TabsList className="grid w-full grid-cols-6 max-w-3xl">
           <TabsTrigger value="metricas">Métricas</TabsTrigger>
           <TabsTrigger value="oficinas">Oficinas</TabsTrigger>
+          <TabsTrigger value="demos">Demos</TabsTrigger>
           <TabsTrigger value="notificacoes">Notificações</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
           <TabsTrigger value="diagnostico">Diagnóstico</TabsTrigger>
@@ -134,6 +145,9 @@ const BackOffice = () => {
         </TabsContent>
         <TabsContent value="oficinas" className="mt-6">
           <OficinasTab />
+        </TabsContent>
+        <TabsContent value="demos" className="mt-6">
+          <DemosTab />
         </TabsContent>
         <TabsContent value="notificacoes" className="mt-6">
           <NotificacoesTab />
@@ -830,6 +844,350 @@ const FinanceiroTab = () => {
           </Table>
         </CardContent>
       </Card>
+    </div>
+  );
+};
+
+/* ==================== DEMOS ==================== */
+type DemoOficina = {
+  id: string;
+  nome: string;
+  plano: string;
+  demo_expires_at: string | null;
+  created_at: string;
+};
+
+const diasAteExpirar = (iso: string | null): number | null => {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - Date.now();
+  return Math.ceil(ms / (1000 * 60 * 60 * 24));
+};
+
+const DemosTab = () => {
+  const [demos, setDemos] = useState<DemoOficina[]>([]);
+  const [candidatas, setCandidatas] = useState<{ id: string; nome: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [criarOpen, setCriarOpen] = useState(false);
+  const [novaOficinaId, setNovaOficinaId] = useState<string>("");
+  const [novaDuracao, setNovaDuracao] = useState<string>("14");
+  const [novaDataCustom, setNovaDataCustom] = useState<string>("");
+
+  const [estenderDialog, setEstenderDialog] = useState<DemoOficina | null>(null);
+  const [estenderOpcao, setEstenderOpcao] = useState<string>("7");
+  const [estenderCustom, setEstenderCustom] = useState<string>("");
+
+  const [revogarDialog, setRevogarDialog] = useState<DemoOficina | null>(null);
+  const [converterDialog, setConverterDialog] = useState<DemoOficina | null>(null);
+
+  const carregar = async () => {
+    setLoading(true);
+    const { data: ds } = await supabase
+      .from("oficinas")
+      .select("id, nome, plano, demo_expires_at, created_at")
+      .eq("plano", "dev")
+      .order("demo_expires_at", { ascending: true, nullsFirst: false });
+    setDemos((ds ?? []) as DemoOficina[]);
+
+    const { data: cands } = await supabase
+      .from("oficinas")
+      .select("id, nome, plano, created_at")
+      .not("plano", "in", "(dev,starter,pro)")
+      .order("created_at", { ascending: false });
+    setCandidatas((cands ?? []).map((o) => ({ id: o.id, nome: o.nome })));
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    carregar();
+  }, []);
+
+  const demosExpirados = demos.filter((d) => {
+    const dias = diasAteExpirar(d.demo_expires_at);
+    return dias !== null && dias < 0;
+  });
+
+  const calcExpiracao = (opcao: string, custom: string): string | null => {
+    if (opcao === "custom") {
+      if (!custom) return null;
+      return new Date(custom + "T23:59:59").toISOString();
+    }
+    const dias = parseInt(opcao, 10);
+    if (!Number.isFinite(dias)) return null;
+    const d = new Date();
+    d.setDate(d.getDate() + dias);
+    return d.toISOString();
+  };
+
+  const criarDemo = async () => {
+    if (!novaOficinaId) return toast.error("Selecione uma oficina");
+    const expires = calcExpiracao(novaDuracao, novaDataCustom);
+    if (!expires) return toast.error("Defina a duração");
+    const nome = candidatas.find((c) => c.id === novaOficinaId)?.nome ?? "";
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ plano: "dev", demo_expires_at: expires })
+      .eq("id", novaOficinaId);
+    if (error) return toast.error(error.message);
+    toast.success(`Demo ativado para ${nome}!`);
+    setCriarOpen(false);
+    setNovaOficinaId("");
+    setNovaDuracao("14");
+    setNovaDataCustom("");
+    carregar();
+  };
+
+  const estenderDemo = async () => {
+    if (!estenderDialog) return;
+    const expires = calcExpiracao(estenderOpcao, estenderCustom);
+    if (!expires) return toast.error("Defina a nova data");
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ demo_expires_at: expires, plano: "dev" })
+      .eq("id", estenderDialog.id);
+    if (error) return toast.error(error.message);
+    toast.success(`Demo de ${estenderDialog.nome} estendido`);
+    setEstenderDialog(null);
+    setEstenderOpcao("7");
+    setEstenderCustom("");
+    carregar();
+  };
+
+  const revogarDemo = async () => {
+    if (!revogarDialog) return;
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ plano: "trial", demo_expires_at: null })
+      .eq("id", revogarDialog.id);
+    if (error) return toast.error(error.message);
+    toast.success("Acesso revogado");
+    setRevogarDialog(null);
+    carregar();
+  };
+
+  const converterDemo = async () => {
+    if (!converterDialog) return;
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ plano: "starter", demo_expires_at: null })
+      .eq("id", converterDialog.id);
+    if (error) return toast.error(error.message);
+    toast.success(`${converterDialog.nome} convertido para Starter`);
+    setConverterDialog(null);
+    carregar();
+  };
+
+  const renderBadge = (iso: string | null) => {
+    if (!iso) return <Badge variant="outline">Sem expiração</Badge>;
+    const dias = diasAteExpirar(iso);
+    if (dias === null) return <Badge variant="outline">—</Badge>;
+    if (dias < 0)
+      return (
+        <Badge className="bg-red-500/15 text-red-400 hover:bg-red-500/15 border-red-500/30">
+          Expirado
+        </Badge>
+      );
+    if (dias <= 3)
+      return (
+        <Badge className="bg-amber-500/15 text-amber-400 hover:bg-amber-500/15 border-amber-500/30">
+          {dias} dia(s)
+        </Badge>
+      );
+    return (
+      <Badge className="bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/15 border-emerald-500/30">
+        {dias} dia(s)
+      </Badge>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {demosExpirados.length > 0 && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-red-400" />
+          <p className="text-sm text-red-400">
+            {demosExpirados.length} demo(s) expirado(s) — serão revertidos automaticamente pelo cron.
+          </p>
+        </div>
+      )}
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Contas demo ativas</CardTitle>
+          <Button size="sm" onClick={() => setCriarOpen(true)}>
+            <Plus className="h-4 w-4 mr-1.5" /> Criar demo
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Criada em</TableHead>
+                  <TableHead>Expira em</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-12" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {demos.map((d) => (
+                  <TableRow key={d.id}>
+                    <TableCell className="font-medium">{d.nome}</TableCell>
+                    <TableCell>{new Date(d.created_at).toLocaleDateString("pt-BR")}</TableCell>
+                    <TableCell>
+                      {d.demo_expires_at
+                        ? new Date(d.demo_expires_at).toLocaleDateString("pt-BR")
+                        : "—"}
+                    </TableCell>
+                    <TableCell>{renderBadge(d.demo_expires_at)}</TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setEstenderDialog(d)}>
+                            Estender demo
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setRevogarDialog(d)}>
+                            Revogar acesso
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setConverterDialog(d)}>
+                            Converter para Starter
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {demos.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground">
+                      Nenhuma conta demo ativa.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Criar demo */}
+      <Dialog open={criarOpen} onOpenChange={setCriarOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Criar nova conta demo</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Oficina</label>
+              <Select value={novaOficinaId} onValueChange={setNovaOficinaId}>
+                <SelectTrigger><SelectValue placeholder="Selecione uma oficina" /></SelectTrigger>
+                <SelectContent>
+                  {candidatas.map((o) => (
+                    <SelectItem key={o.id} value={o.id}>{o.nome}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Apenas oficinas sem assinatura ativa.
+              </p>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Duração</label>
+              <Select value={novaDuracao} onValueChange={setNovaDuracao}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7">7 dias</SelectItem>
+                  <SelectItem value="14">14 dias</SelectItem>
+                  <SelectItem value="30">30 dias</SelectItem>
+                  <SelectItem value="60">60 dias</SelectItem>
+                  <SelectItem value="custom">Personalizado</SelectItem>
+                </SelectContent>
+              </Select>
+              {novaDuracao === "custom" && (
+                <Input
+                  type="date"
+                  className="mt-2"
+                  value={novaDataCustom}
+                  onChange={(e) => setNovaDataCustom(e.target.value)}
+                />
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCriarOpen(false)}>Cancelar</Button>
+            <Button onClick={criarDemo}>Ativar demo</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Estender */}
+      <Dialog open={!!estenderDialog} onOpenChange={(o) => !o && setEstenderDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Estender demo de {estenderDialog?.nome}</DialogTitle>
+          </DialogHeader>
+          <Select value={estenderOpcao} onValueChange={setEstenderOpcao}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7">+7 dias</SelectItem>
+              <SelectItem value="14">+14 dias</SelectItem>
+              <SelectItem value="30">+30 dias</SelectItem>
+              <SelectItem value="custom">Data personalizada</SelectItem>
+            </SelectContent>
+          </Select>
+          {estenderOpcao === "custom" && (
+            <Input
+              type="date"
+              value={estenderCustom}
+              onChange={(e) => setEstenderCustom(e.target.value)}
+            />
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEstenderDialog(null)}>Cancelar</Button>
+            <Button onClick={estenderDemo}>Confirmar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Revogar */}
+      <AlertDialog open={!!revogarDialog} onOpenChange={(o) => !o && setRevogarDialog(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Revogar acesso de {revogarDialog?.nome}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza? A oficina perderá o acesso imediatamente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={revogarDemo}>Revogar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Converter */}
+      <AlertDialog open={!!converterDialog} onOpenChange={(o) => !o && setConverterDialog(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Converter {converterDialog?.nome} para Starter?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A oficina passará a ter o plano Starter ativo. Use após cobrança manual confirmada.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={converterDemo}>Converter</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

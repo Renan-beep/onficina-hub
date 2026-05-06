@@ -55,7 +55,7 @@ const PRO_ONLY_NAV = [
   { icon: TrendingUp, label: "Analytics", key: "analytics" },
 ];
 
-const PRO_PLANS = ["pro", "trial"];
+const PRO_PLANS = ["pro", "trial", "dev"];
 
 interface DemoLayoutProps {
   activeKey: string;
