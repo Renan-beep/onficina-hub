@@ -295,7 +295,7 @@ const Cadastro = () => {
           </Link>
           <h1 className="mt-6 text-2xl font-bold">Cadastre sua oficina</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Acesso imediato após confirmação do pagamento
+            7 dias com acesso completo. Garantia de reembolso total nos primeiros 7 dias.
           </p>
         </div>
 
