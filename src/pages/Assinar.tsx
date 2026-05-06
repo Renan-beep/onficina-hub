@@ -82,6 +82,7 @@ const Assinar = () => {
       if (!data?.url) throw new Error("URL do portal não recebida");
       window.open(data.url, "_blank");
     } catch (e) {
+      logError("portal-assinatura", e);
       const msg = e instanceof Error ? e.message : "Erro ao abrir portal";
       toast.error(`Não foi possível abrir o portal: ${msg}`);
     } finally {
