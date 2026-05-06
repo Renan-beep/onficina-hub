@@ -697,7 +697,7 @@ const FinanceiroTab = () => {
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Histórico de mudanças de plano (30 dias)</CardTitle></CardHeader>
+        <CardHeader><CardTitle><TitleWithTip title="Histórico de mudanças de plano (30 dias)" tip="Registro de todas as alterações de plano nos últimos 30 dias: upgrades (trial → starter/pro), downgrades e cancelamentos. Útil para acompanhar movimentação da base." /></CardTitle></CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
