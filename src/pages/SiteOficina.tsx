@@ -4,6 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Loader2, MapPin, Phone, Star, MessageCircle, Wrench } from "lucide-react";
 
 type Servico = { id: string; nome: string; descricao: string | null; preco_base: number };
+type Avaliacao = {
+  id: string;
+  nota: number;
+  comentario: string | null;
+  nome_cliente: string | null;
+  created_at: string;
+};
 type Oficina = {
   id: string;
   nome: string;
@@ -14,11 +21,13 @@ type Oficina = {
   landing_template: number;
   landing_descricao: string | null;
   google_review_url: string | null;
+  site_fotos: string[];
 };
 type SiteData = {
   oficina: Oficina;
   servicos: Servico[];
   avaliacoes: { media: number; total: number };
+  avaliacoes_exibidas: Avaliacao[];
 };
 
 const formatBRL = (n: number) =>
@@ -52,7 +61,73 @@ const Stars = ({ media, total }: { media: number; total: number }) => {
   );
 };
 
-// ============ TEMPLATE 1 — Dark / Bold / Funilaria ============
+const Galeria = ({ fotos }: { fotos: string[] }) => {
+  if (!fotos?.length) return null;
+  return (
+    <section className="px-4 py-12">
+      <div className="mx-auto max-w-5xl">
+        <h2 className="mb-6 text-xl font-bold uppercase tracking-wide">Nossa Oficina</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {fotos.map((url, i) => (
+            <img
+              key={i}
+              src={url}
+              alt=""
+              loading="lazy"
+              className="aspect-square w-full rounded-xl border border-current/10 object-cover"
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const AvaliacoesBlock = ({
+  avs,
+  media,
+  total,
+}: {
+  avs: Avaliacao[];
+  media: number;
+  total: number;
+}) => {
+  if (!avs?.length) return null;
+  return (
+    <section className="px-4 py-12">
+      <div className="mx-auto max-w-5xl">
+        <h2 className="mb-2 text-xl font-bold uppercase tracking-wide">
+          O que nossos clientes dizem
+        </h2>
+        <div className="mb-6">
+          <Stars media={media} total={total} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+          {avs.map((av) => (
+            <div key={av.id} className="rounded-xl border border-current/10 bg-current/[0.03] p-4">
+              <div className="mb-2 flex">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={`h-4 w-4 ${
+                      n <= av.nota ? "fill-amber-400 text-amber-400" : "opacity-20"
+                    }`}
+                  />
+                ))}
+              </div>
+              {av.comentario && (
+                <p className="mb-3 text-sm italic leading-relaxed opacity-80">"{av.comentario}"</p>
+              )}
+              <p className="text-xs font-semibold opacity-60">{av.nome_cliente || "Cliente"}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+
 const Template1 = ({ data }: { data: SiteData }) => {
   const { oficina, servicos, avaliacoes } = data;
   return (
@@ -105,6 +180,9 @@ const Template1 = ({ data }: { data: SiteData }) => {
           </div>
         </section>
       )}
+
+      <Galeria fotos={oficina.site_fotos} />
+      <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
 
       <section className="border-t border-zinc-800 px-4 py-10">
         <div className="mx-auto max-w-5xl space-y-3 text-sm">
@@ -187,6 +265,9 @@ const Template2 = ({ data }: { data: SiteData }) => {
         </section>
       )}
 
+      <Galeria fotos={oficina.site_fotos} />
+      <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
+
       <section className="px-4 py-12">
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 text-center text-sm text-zinc-600">
           {oficina.endereco && (
@@ -266,6 +347,9 @@ const Template3 = ({ data }: { data: SiteData }) => {
           </div>
         </section>
       )}
+
+      <Galeria fotos={oficina.site_fotos} />
+      <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
 
       <section className="bg-muted/30 px-4 py-10">
         <div className="mx-auto max-w-5xl space-y-3 text-sm">

@@ -111,6 +111,33 @@ const DemoConfig = () => {
   const [mpPublicKey, setMpPublicKey] = useState("");
   const [savingMp, setSavingMp] = useState(false);
 
+  // ===== Fotos e avaliações do site =====
+  const [siteFotos, setSiteFotos] = useState<string[]>([]);
+  const [uploadingFoto, setUploadingFoto] = useState(false);
+  const [avaliacoesBanco, setAvaliacoesBanco] = useState<any[]>([]);
+  const [avaliacoesExibidas, setAvaliacoesExibidas] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!oficina_id) return;
+    (async () => {
+      const { data: of } = await supabase
+        .from("oficinas")
+        .select("site_fotos, site_avaliacoes_exibidas")
+        .eq("id", oficina_id)
+        .maybeSingle();
+      const fotos = (of as any)?.site_fotos;
+      setSiteFotos(Array.isArray(fotos) ? fotos : []);
+      const sel = (of as any)?.site_avaliacoes_exibidas;
+      setAvaliacoesExibidas(Array.isArray(sel) ? sel : []);
+      const { data: avs } = await supabase
+        .from("avaliacoes")
+        .select("id, nota, comentario, nome_cliente, created_at")
+        .eq("oficina_id", oficina_id)
+        .order("created_at", { ascending: false });
+      setAvaliacoesBanco(avs || []);
+    })();
+  }, [oficina_id]);
+
   const { data: servicosCatalogo } = useQuery({
     queryKey: ["servicos-catalogo-config", oficina_id],
     enabled: !!oficina_id,
@@ -1289,6 +1316,149 @@ const DemoConfig = () => {
                 </p>
               )}
             </div>
+          </div>
+
+          {/* Galeria de fotos */}
+          <div className="mt-4 rounded-lg border border-border p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-medium text-foreground">Fotos da oficina e serviços</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">Aparecem na galeria do site. Opcional.</p>
+              </div>
+              <label className={`cursor-pointer rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-all hover:brightness-110 ${uploadingFoto ? "pointer-events-none opacity-50" : ""}`}>
+                {uploadingFoto ? "Enviando..." : "+ Adicionar foto"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  disabled={uploadingFoto}
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (!files.length || !oficina_id) return;
+                    setUploadingFoto(true);
+                    try {
+                      const novas: string[] = [];
+                      for (const file of files) {
+                        const ext = file.name.split(".").pop() || "jpg";
+                        const path = `${oficina_id}/site_${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+                        const { error } = await supabase.storage
+                          .from("oficina-logos")
+                          .upload(path, file, { upsert: false });
+                        if (!error) {
+                          const { data: u } = supabase.storage.from("oficina-logos").getPublicUrl(path);
+                          novas.push(u.publicUrl);
+                        }
+                      }
+                      const todas = [...siteFotos, ...novas];
+                      setSiteFotos(todas);
+                      await supabase.from("oficinas").update({ site_fotos: todas } as any).eq("id", oficina_id);
+                      toast.success(`${novas.length} foto(s) adicionada(s)`);
+                    } finally {
+                      setUploadingFoto(false);
+                      (e.target as HTMLInputElement).value = "";
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            {siteFotos.length === 0 ? (
+              <p className="text-xs italic text-muted-foreground">Nenhuma foto adicionada ainda.</p>
+            ) : (
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {siteFotos.map((url, i) => (
+                  <div key={i} className="group relative aspect-square">
+                    <img src={url} alt="" className="h-full w-full rounded-lg border border-border object-cover" />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!oficina_id) return;
+                        const novas = siteFotos.filter((_, j) => j !== i);
+                        setSiteFotos(novas);
+                        await supabase.from("oficinas").update({ site_fotos: novas } as any).eq("id", oficina_id);
+                      }}
+                      className="absolute right-1 top-1 hidden items-center justify-center rounded-full bg-black/70 p-1 text-white hover:bg-red-600 group-hover:flex"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Avaliações exibidas */}
+          <div className="mt-4 rounded-lg border border-border p-5">
+            <div className="mb-3">
+              <h3 className="text-sm font-medium text-foreground">Avaliações do site</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Selecione até 6 avaliações para exibir no seu site. Só aparecem as que você marcar.
+              </p>
+            </div>
+            {avaliacoesBanco.length === 0 ? (
+              <p className="text-xs italic text-muted-foreground">
+                Nenhuma avaliação recebida ainda. Elas aparecem aqui após os clientes avaliarem.
+              </p>
+            ) : (
+              <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
+                {avaliacoesBanco.map((av) => {
+                  const selecionada = avaliacoesExibidas.includes(av.id);
+                  const limite = !selecionada && avaliacoesExibidas.length >= 6;
+                  return (
+                    <label
+                      key={av.id}
+                      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                        selecionada ? "border-primary/40 bg-primary/5" : "border-border hover:bg-muted/30"
+                      } ${limite ? "pointer-events-none opacity-40" : ""}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selecionada}
+                        disabled={limite}
+                        onChange={async () => {
+                          if (!oficina_id) return;
+                          const novas = selecionada
+                            ? avaliacoesExibidas.filter((id) => id !== av.id)
+                            : [...avaliacoesExibidas, av.id];
+                          setAvaliacoesExibidas(novas);
+                          await supabase
+                            .from("oficinas")
+                            .update({ site_avaliacoes_exibidas: novas } as any)
+                            .eq("id", oficina_id);
+                        }}
+                        className="mt-0.5 h-4 w-4 flex-shrink-0 accent-primary"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <div className="flex">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <Star
+                                key={n}
+                                className={`h-3 w-3 ${
+                                  n <= av.nota ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-xs font-medium text-foreground">
+                            {av.nome_cliente || "Cliente"}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(av.created_at).toLocaleDateString("pt-BR")}
+                          </span>
+                        </div>
+                        {av.comentario && (
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">"{av.comentario}"</p>
+                        )}
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              {avaliacoesExibidas.length}/6 avaliações selecionadas
+            </p>
           </div>
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
