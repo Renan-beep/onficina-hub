@@ -1095,18 +1095,40 @@ const DemosTab = () => {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Oficina</label>
-              <Select value={novaOficinaId} onValueChange={setNovaOficinaId}>
-                <SelectTrigger><SelectValue placeholder="Selecione uma oficina" /></SelectTrigger>
-                <SelectContent>
-                  {candidatas.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>{o.nome}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground mt-1">
-                Apenas oficinas sem assinatura ativa.
-              </p>
+              <label className="text-xs font-medium text-muted-foreground">Nome da oficina</label>
+              <Input
+                value={novoNomeOficina}
+                onChange={(e) => setNovoNomeOficina(e.target.value)}
+                placeholder="Ex: Restauracar"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">E-mail</label>
+                <Input
+                  type="email"
+                  value={novoEmail}
+                  onChange={(e) => setNovoEmail(e.target.value)}
+                  placeholder="dono@oficina.com"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Senha</label>
+                <Input
+                  type="text"
+                  value={novaSenha}
+                  onChange={(e) => setNovaSenha(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Telefone (opcional)</label>
+              <Input
+                value={novoTelefone}
+                onChange={(e) => setNovoTelefone(e.target.value)}
+                placeholder="(27) 99999-9999"
+              />
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground">Duração</label>
@@ -1131,8 +1153,10 @@ const DemosTab = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCriarOpen(false)}>Cancelar</Button>
-            <Button onClick={criarDemo}>Ativar demo</Button>
+            <Button variant="outline" onClick={() => setCriarOpen(false)} disabled={criando}>Cancelar</Button>
+            <Button onClick={criarDemo} disabled={criando}>
+              {criando ? "Criando..." : "Criar conta demo"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
