@@ -266,7 +266,9 @@ const MetricasTab = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Crescimento (últimos 6 meses)</CardTitle>
+          <CardTitle>
+            <TitleWithTip title="Crescimento (últimos 6 meses)" tip="Quantidade de novas oficinas cadastradas em cada um dos últimos 6 meses. Indica o ritmo de aquisição de clientes — barras mais altas = mais cadastros no mês." />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {crescimento.length === 0 ? (
