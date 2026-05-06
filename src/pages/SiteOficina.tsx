@@ -11,6 +11,7 @@ type Avaliacao = {
   nome_cliente: string | null;
   created_at: string;
 };
+type SiteFoto = { url: string; servico_id?: string | null; servico_nome?: string | null };
 type Oficina = {
   id: string;
   nome: string;
@@ -21,7 +22,7 @@ type Oficina = {
   landing_template: number;
   landing_descricao: string | null;
   google_review_url: string | null;
-  site_fotos: string[];
+  site_fotos: (SiteFoto | string)[];
 };
 type SiteData = {
   oficina: Oficina;
