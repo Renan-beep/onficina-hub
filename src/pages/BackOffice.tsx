@@ -30,7 +30,30 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { MoreHorizontal, ShieldCheck, Loader2 } from "lucide-react";
+import { MoreHorizontal, ShieldCheck, Loader2, Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+const InfoTip = ({ text }: { text: string }) => (
+  <TooltipProvider delayDuration={150}>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors" aria-label="Mais informações">
+          <Info className="h-3.5 w-3.5" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+        {text}
+      </TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
+);
+
+const TitleWithTip = ({ title, tip, className = "" }: { title: string; tip: string; className?: string }) => (
+  <div className={`flex items-center gap-1.5 ${className}`}>
+    <span>{title}</span>
+    <InfoTip text={tip} />
+  </div>
+);
 
 const SUPER_ADMIN_EMAIL = "onficinasaas@outlook.com";
 const PRECO_STARTER = 197;
@@ -197,7 +220,9 @@ const MetricasTab = () => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Trial</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              <TitleWithTip title="Trial" tip="Oficinas em período de teste gratuito de 14 dias. Ainda não pagam — quando o trial expira, viram clientes pagantes ou são desativadas." />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{trial}</div>
@@ -206,7 +231,9 @@ const MetricasTab = () => {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Starter</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              <TitleWithTip title="Starter" tip={`Oficinas no plano Starter (R$ ${PRECO_STARTER}/mês). Pipeline de OS, orçamentos, CRM e financeiro básico — 1 usuário.`} />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{starter}</div>
@@ -215,7 +242,9 @@ const MetricasTab = () => {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pro</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              <TitleWithTip title="Pro" tip={`Oficinas no plano Pro (R$ ${PRECO_PRO}/mês). Tudo do Starter + Pátio, agendamento online, site próprio, equipe e suporte prioritário.`} />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{pro}</div>
@@ -224,7 +253,9 @@ const MetricasTab = () => {
         </Card>
         <Card className="border-primary/40">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary">MRR Total</CardTitle>
+            <CardTitle className="text-sm font-medium text-primary">
+              <TitleWithTip title="MRR Total" tip="Monthly Recurring Revenue: receita recorrente mensal estimada. Cálculo: (Starter × R$197) + (Pro × R$297). Não inclui oficinas em trial." />
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatBRL(mrr)}</div>
@@ -235,7 +266,9 @@ const MetricasTab = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Crescimento (últimos 6 meses)</CardTitle>
+          <CardTitle>
+            <TitleWithTip title="Crescimento (últimos 6 meses)" tip="Quantidade de novas oficinas cadastradas em cada um dos últimos 6 meses. Indica o ritmo de aquisição de clientes — barras mais altas = mais cadastros no mês." />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {crescimento.length === 0 ? (
@@ -259,15 +292,15 @@ const MetricasTab = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">OS hoje</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="OS hoje" tip="Total de Ordens de Serviço criadas hoje em todas as oficinas da plataforma. Indicador de uso diário do sistema." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{atividade.osHoje}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">OS este mês</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="OS este mês" tip="Total de Ordens de Serviço criadas desde o dia 1 do mês atual em todas as oficinas. Mede o volume de trabalho processado pela plataforma." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{atividade.osMes}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">Orçamentos este mês</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Orçamentos este mês" tip="Total de orçamentos emitidos no mês atual em todas as oficinas. Bom indicador de potencial de vendas — orçamentos viram OS quando aprovados." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{atividade.orcMes}</div></CardContent>
         </Card>
       </div>
@@ -646,25 +679,25 @@ const FinanceiroTab = () => {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="border-primary/40">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">MRR Estimado</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="MRR Estimado" tip="Monthly Recurring Revenue (Receita Recorrente Mensal). Soma do valor mensal de todos os planos pagos ativos: (Starter × R$197) + (Pro × R$297). Não inclui trials." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{formatBRL(stats.mrr)}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">ARR Estimado</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="ARR Estimado" tip="Annual Recurring Revenue (Receita Recorrente Anual). Projeção dos próximos 12 meses se a base atual de assinantes for mantida. Cálculo: MRR × 12." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{formatBRL(stats.arr)}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">Churn do mês</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Churn do mês" tip="Quantidade de oficinas que cancelaram um plano pago este mês (downgrade de Starter ou Pro para Trial). Quanto menor, melhor — alto churn indica problemas de retenção." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{stats.churn}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">Novas assinaturas</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Novas assinaturas" tip="Quantidade de novas conversões em planos pagos (Starter ou Pro) registradas este mês. Mede a entrada de receita nova na plataforma." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{stats.novas}</div></CardContent>
         </Card>
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Histórico de mudanças de plano (30 dias)</CardTitle></CardHeader>
+        <CardHeader><CardTitle><TitleWithTip title="Histórico de mudanças de plano (30 dias)" tip="Registro de todas as alterações de plano nos últimos 30 dias: upgrades (trial → starter/pro), downgrades e cancelamentos. Útil para acompanhar movimentação da base." /></CardTitle></CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
