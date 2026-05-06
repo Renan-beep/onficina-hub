@@ -32,6 +32,7 @@ import {
 import { toast } from "sonner";
 import { MoreHorizontal, ShieldCheck, Loader2, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import SmokeTest from "@/components/admin/SmokeTest";
 
 const InfoTip = ({ text }: { text: string }) => (
   <TooltipProvider delayDuration={150}>
