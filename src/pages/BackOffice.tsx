@@ -1353,3 +1353,5 @@ const DemosTab = () => {
     </div>
   );
 };
+
+export default BackOffice;
