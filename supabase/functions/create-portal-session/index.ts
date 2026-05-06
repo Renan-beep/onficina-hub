@@ -41,16 +41,34 @@ Deno.serve(async (req) => {
       .eq("ativo", true)
       .maybeSingle();
 
-    let oficinaId: string | null = membro?.oficina_id ?? null;
+    let oficinaId: string | null = null;
+    let isDono = false;
+
+    if (membro) {
+      oficinaId = membro.oficina_id as string;
+      // Buscar role do membro para garantir restrição a dono
+      const { data: memberRole } = await supabase
+        .from("usuarios_oficina")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("ativo", true)
+        .maybeSingle();
+      isDono = memberRole?.role === "dono";
+    }
+
     if (!oficinaId) {
       const { data: of } = await supabase
         .from("oficinas")
         .select("id")
         .eq("auth_user_id", user.id)
         .maybeSingle();
-      oficinaId = of?.id ?? null;
+      if (of) {
+        oficinaId = of.id;
+        isDono = true; // dono via auth_user_id
+      }
     }
     if (!oficinaId) throw new Error("Oficina não encontrada");
+    if (!isDono) throw new Error("Acesso restrito ao dono da oficina");
 
     // Buscar customer_id na assinatura mais recente
     const { data: sub } = await supabase
