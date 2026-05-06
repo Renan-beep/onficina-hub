@@ -292,15 +292,15 @@ const MetricasTab = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">OS hoje</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="OS hoje" tip="Total de Ordens de Serviço criadas hoje em todas as oficinas da plataforma. Indicador de uso diário do sistema." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{atividade.osHoje}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">OS este mês</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="OS este mês" tip="Total de Ordens de Serviço criadas desde o dia 1 do mês atual em todas as oficinas. Mede o volume de trabalho processado pela plataforma." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{atividade.osMes}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm">Orçamentos este mês</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-sm"><TitleWithTip title="Orçamentos este mês" tip="Total de orçamentos emitidos no mês atual em todas as oficinas. Bom indicador de potencial de vendas — orçamentos viram OS quando aprovados." /></CardTitle></CardHeader>
           <CardContent><div className="text-2xl font-bold">{atividade.orcMes}</div></CardContent>
         </Card>
       </div>
