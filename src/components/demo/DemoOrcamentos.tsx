@@ -644,6 +644,62 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
                     />
                   </div>
 
+                  {/* KM Inicial — opcional */}
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      KM inicial
+                      <span className="ml-1 text-muted-foreground/60 normal-case font-normal">(opcional)</span>
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Ex: 85.000"
+                      value={convertKmInicial}
+                      onChange={(e) => setConvertKmInicial(e.target.value)}
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                      min={0}
+                    />
+                  </div>
+
+                  {/* Fotos de entrada — opcional */}
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Fotos de entrada do veículo
+                      <span className="ml-1 text-muted-foreground/60 normal-case font-normal">(opcional)</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-border bg-muted/20 px-3 py-2.5 text-sm hover:bg-muted/40 transition-colors">
+                      <Camera className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-muted-foreground">
+                        {convertFotosEntrada.length > 0
+                          ? `${convertFotosEntrada.length} foto(s) selecionada(s)`
+                          : "Selecionar fotos de entrada"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          setConvertFotosEntrada(files);
+                          const previews = files.map((f) => URL.createObjectURL(f));
+                          setConvertFotoPreviews(previews);
+                        }}
+                      />
+                    </label>
+                    {convertFotoPreviews.length > 0 && (
+                      <div className="mt-2 flex gap-2 flex-wrap">
+                        {convertFotoPreviews.map((src, i) => (
+                          <img
+                            key={i}
+                            src={src}
+                            alt=""
+                            className="h-16 w-16 rounded-md object-cover border border-border"
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="rounded-md border border-border bg-muted/20 p-3 text-xs space-y-1">
                     <div>
                       <span className="font-semibold text-muted-foreground">Cliente: </span>
