@@ -112,6 +112,7 @@ Deno.serve(async (req) => {
 
     return json(200, { ok: true, user_id: userId, oficina_id: oficina.id });
   } catch (e) {
+    console.error("admin-create-demo error", e);
     return json(500, { error: (e as Error).message });
   }
 });
