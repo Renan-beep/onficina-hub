@@ -1552,6 +1552,7 @@ export type Database = {
         Returns: boolean
       }
       has_pro_plan: { Args: { _oficina_id: string }; Returns: boolean }
+      is_super_admin: { Args: never; Returns: boolean }
       move_to_dlq: {
         Args: {
           dlq_name: string
