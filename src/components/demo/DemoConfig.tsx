@@ -111,6 +111,33 @@ const DemoConfig = () => {
   const [mpPublicKey, setMpPublicKey] = useState("");
   const [savingMp, setSavingMp] = useState(false);
 
+  // ===== Fotos e avaliações do site =====
+  const [siteFotos, setSiteFotos] = useState<string[]>([]);
+  const [uploadingFoto, setUploadingFoto] = useState(false);
+  const [avaliacoesBanco, setAvaliacoesBanco] = useState<any[]>([]);
+  const [avaliacoesExibidas, setAvaliacoesExibidas] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!oficina_id) return;
+    (async () => {
+      const { data: of } = await supabase
+        .from("oficinas")
+        .select("site_fotos, site_avaliacoes_exibidas")
+        .eq("id", oficina_id)
+        .maybeSingle();
+      const fotos = (of as any)?.site_fotos;
+      setSiteFotos(Array.isArray(fotos) ? fotos : []);
+      const sel = (of as any)?.site_avaliacoes_exibidas;
+      setAvaliacoesExibidas(Array.isArray(sel) ? sel : []);
+      const { data: avs } = await supabase
+        .from("avaliacoes")
+        .select("id, nota, comentario, nome_cliente, created_at")
+        .eq("oficina_id", oficina_id)
+        .order("created_at", { ascending: false });
+      setAvaliacoesBanco(avs || []);
+    })();
+  }, [oficina_id]);
+
   const { data: servicosCatalogo } = useQuery({
     queryKey: ["servicos-catalogo-config", oficina_id],
     enabled: !!oficina_id,
