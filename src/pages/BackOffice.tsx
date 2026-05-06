@@ -883,6 +883,59 @@ const DemosTab = () => {
   const [revogarDialog, setRevogarDialog] = useState<DemoOficina | null>(null);
   const [converterDialog, setConverterDialog] = useState<DemoOficina | null>(null);
 
+  // Credenciais recém-criadas (mostradas após criar)
+  const [credenciaisCriadas, setCredenciaisCriadas] = useState<{
+    nomeOficina: string; email: string; senha: string;
+  } | null>(null);
+
+  // Detalhes / edição
+  const [detalhesOf, setDetalhesOf] = useState<DemoOficina | null>(null);
+  const [detalhesLoading, setDetalhesLoading] = useState(false);
+  const [editEmail, setEditEmail] = useState("");
+  const [editSenha, setEditSenha] = useState("");
+  const [editNome, setEditNome] = useState("");
+  const [editTelefone, setEditTelefone] = useState("");
+  const [salvandoEdit, setSalvandoEdit] = useState(false);
+
+  const abrirDetalhes = async (d: DemoOficina) => {
+    setDetalhesOf(d);
+    setDetalhesLoading(true);
+    setEditEmail(""); setEditSenha(""); setEditNome(d.nome); setEditTelefone("");
+    const { data, error } = await supabase.functions.invoke("admin-update-demo", {
+      body: { action: "get", oficina_id: d.id },
+    });
+    setDetalhesLoading(false);
+    if (error || (data as any)?.error) {
+      toast.error((data as any)?.error ?? error?.message ?? "Erro");
+      return;
+    }
+    setEditEmail((data as any).email ?? "");
+    setEditNome((data as any).nome ?? "");
+    setEditTelefone((data as any).telefone ?? "");
+  };
+
+  const salvarEdit = async () => {
+    if (!detalhesOf) return;
+    setSalvandoEdit(true);
+    const { data, error } = await supabase.functions.invoke("admin-update-demo", {
+      body: {
+        action: "update",
+        oficina_id: detalhesOf.id,
+        nome: editNome,
+        telefone: editTelefone,
+        email: editEmail,
+        senha: editSenha || undefined,
+      },
+    });
+    setSalvandoEdit(false);
+    if (error || (data as any)?.error) {
+      return toast.error((data as any)?.error ?? error?.message ?? "Erro ao salvar");
+    }
+    toast.success("Conta atualizada");
+    setDetalhesOf(null);
+    carregar();
+  };
+
   const carregar = async () => {
     setLoading(true);
     const { data: ds } = await supabase
@@ -937,6 +990,11 @@ const DemosTab = () => {
     }
     toast.success(`Demo criado para ${novoNomeOficina}!`);
     setCriarOpen(false);
+    setCredenciaisCriadas({
+      nomeOficina: novoNomeOficina.trim(),
+      email: novoEmail.trim().toLowerCase(),
+      senha: novaSenha,
+    });
     setNovoEmail("");
     setNovaSenha("");
     setNovoNomeOficina("");
@@ -1060,6 +1118,9 @@ const DemosTab = () => {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => abrirDetalhes(d)}>
+                            Ver / editar detalhes
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => setEstenderDialog(d)}>
                             Estender demo
                           </DropdownMenuItem>
@@ -1221,6 +1282,74 @@ const DemosTab = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {/* Credenciais recém-criadas */}
+      <Dialog open={!!credenciaisCriadas} onOpenChange={(o) => !o && setCredenciaisCriadas(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Conta demo criada com sucesso</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 text-sm">
+            <p className="text-muted-foreground">Guarde estas credenciais — a senha não será mostrada novamente.</p>
+            <div className="rounded-md border p-3 space-y-1.5 font-mono text-xs">
+              <div><span className="text-muted-foreground">Oficina:</span> {credenciaisCriadas?.nomeOficina}</div>
+              <div><span className="text-muted-foreground">E-mail:</span> {credenciaisCriadas?.email}</div>
+              <div><span className="text-muted-foreground">Senha:</span> {credenciaisCriadas?.senha}</div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (!credenciaisCriadas) return;
+                navigator.clipboard.writeText(
+                  `Oficina: ${credenciaisCriadas.nomeOficina}\nE-mail: ${credenciaisCriadas.email}\nSenha: ${credenciaisCriadas.senha}`,
+                );
+                toast.success("Copiado");
+              }}
+            >
+              Copiar
+            </Button>
+            <Button onClick={() => setCredenciaisCriadas(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detalhes / editar */}
+      <Dialog open={!!detalhesOf} onOpenChange={(o) => !o && setDetalhesOf(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Detalhes de {detalhesOf?.nome}</DialogTitle>
+          </DialogHeader>
+          {detalhesLoading ? (
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          ) : (
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Nome da oficina</label>
+                <Input value={editNome} onChange={(e) => setEditNome(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">E-mail</label>
+                <Input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Nova senha (deixe vazio para manter)</label>
+                <Input type="text" value={editSenha} onChange={(e) => setEditSenha(e.target.value)} placeholder="Mínimo 6 caracteres" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Telefone</label>
+                <Input value={editTelefone} onChange={(e) => setEditTelefone(e.target.value)} />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDetalhesOf(null)} disabled={salvandoEdit}>Cancelar</Button>
+            <Button onClick={salvarEdit} disabled={salvandoEdit || detalhesLoading}>
+              {salvandoEdit ? "Salvando..." : "Salvar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
