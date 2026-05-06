@@ -163,6 +163,7 @@ const MetricasTab = () => {
       seisMesesAtras.setHours(0, 0, 0, 0);
 
       ofs?.forEach((o) => {
+        if (o.plano === "dev") return; // contas dev não entram nas métricas
         counts[o.plano] = (counts[o.plano] || 0) + 1;
         const d = new Date(o.created_at);
         if (d >= seisMesesAtras) {
