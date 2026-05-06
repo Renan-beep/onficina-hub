@@ -328,6 +328,43 @@ const MetricasTab = () => {
           <CardContent><div className="text-2xl font-bold">{atividade.orcMes}</div></CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            <TitleWithTip
+              title="Erros recentes (7 dias)"
+              tip="Top 5 contextos com mais erros registrados nos últimos 7 dias. Útil para detectar regressões e priorizar correções."
+            />
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {erros.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum erro registrado nos últimos 7 dias. ✅</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Contexto</TableHead>
+                  <TableHead className="text-right">Ocorrências</TableHead>
+                  <TableHead>Último</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {erros.map((e) => (
+                  <TableRow key={e.context}>
+                    <TableCell className="font-mono text-xs">{e.context}</TableCell>
+                    <TableCell className="text-right font-bold">{e.total}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {new Date(e.ultimo).toLocaleString("pt-BR")}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };
