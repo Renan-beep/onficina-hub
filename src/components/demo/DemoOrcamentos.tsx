@@ -74,6 +74,9 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
   const [convertOrc, setConvertOrc] = useState<any | null>(null);
   const [convertColaboradorId, setConvertColaboradorId] = useState<string>("");
   const [convertPrazo, setConvertPrazo] = useState<string>(defaultPrazo());
+  const [convertKmInicial, setConvertKmInicial] = useState("");
+  const [convertFotosEntrada, setConvertFotosEntrada] = useState<File[]>([]);
+  const [convertFotoPreviews, setConvertFotoPreviews] = useState<string[]>([]);
   const [deleteOrc, setDeleteOrc] = useState<any | null>(null);
 
   const { data: colaboradoresAtivos } = useQuery({
