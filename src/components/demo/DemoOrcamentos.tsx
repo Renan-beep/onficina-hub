@@ -214,7 +214,12 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
 
   async function handleCriarOS(
     orc: any,
-    opts?: { colaboradorId?: string | null; prazoEstimado?: string | null },
+    opts?: {
+      colaboradorId?: string | null;
+      prazoEstimado?: string | null;
+      kmInicial?: number | null;
+      fotosEntrada?: File[];
+    },
   ) {
     if (!oficina_id) return;
     setCreatingOsId(orc.id);
