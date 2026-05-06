@@ -823,6 +823,8 @@ export type Database = {
           nome: string
           onboarding_completed: boolean
           plano: string
+          site_avaliacoes_exibidas: string[]
+          site_fotos: Json
           slug: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -852,6 +854,8 @@ export type Database = {
           nome: string
           onboarding_completed?: boolean
           plano?: string
+          site_avaliacoes_exibidas?: string[]
+          site_fotos?: Json
           slug?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -881,6 +885,8 @@ export type Database = {
           nome?: string
           onboarding_completed?: boolean
           plano?: string
+          site_avaliacoes_exibidas?: string[]
+          site_fotos?: Json
           slug?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
