@@ -122,9 +122,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const user = session?.user ?? null;
   const oficina_id = memberOficinaId ?? oficina?.id ?? user?.user_metadata?.oficina_id ?? null;
 
-  // Sem trial: somente planos pagos liberam acesso
+  // Sem trial: somente planos pagos (ou conta dev) liberam acesso
   const trialExpired =
-    !!oficina && oficina.plano !== "starter" && oficina.plano !== "pro";
+    !!oficina && !["starter", "pro", "dev"].includes(oficina.plano);
 
   const signOut = async () => {
     await supabase.auth.signOut();
