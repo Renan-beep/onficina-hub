@@ -4,6 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Loader2, MapPin, Phone, Star, MessageCircle, Wrench } from "lucide-react";
 
 type Servico = { id: string; nome: string; descricao: string | null; preco_base: number };
+type Avaliacao = {
+  id: string;
+  nota: number;
+  comentario: string | null;
+  nome_cliente: string | null;
+  created_at: string;
+};
 type Oficina = {
   id: string;
   nome: string;
@@ -14,11 +21,13 @@ type Oficina = {
   landing_template: number;
   landing_descricao: string | null;
   google_review_url: string | null;
+  site_fotos: string[];
 };
 type SiteData = {
   oficina: Oficina;
   servicos: Servico[];
   avaliacoes: { media: number; total: number };
+  avaliacoes_exibidas: Avaliacao[];
 };
 
 const formatBRL = (n: number) =>
