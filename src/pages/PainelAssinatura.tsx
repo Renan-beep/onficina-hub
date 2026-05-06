@@ -21,7 +21,7 @@ const PLAN_META: Record<
 };
 
 const PainelAssinatura = () => {
-  const { oficina, oficina_id, loading, isInGracePeriod } = useAuth();
+  const { oficina, oficina_id, loading, isInGracePeriod, isDemo } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [openingPortal, setOpeningPortal] = useState(false);
