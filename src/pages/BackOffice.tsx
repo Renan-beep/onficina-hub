@@ -206,7 +206,7 @@ const MetricasTab = () => {
   }, []);
 
   const total = Object.values(planos).reduce((a, b) => a + b, 0) || 1;
-  const trial = planos.trial || 0;
+  const inativas = total - (planos.starter || 0) - (planos.pro || 0);
   const starter = planos.starter || 0;
   const pro = planos.pro || 0;
   const mrr = starter * PRECO_STARTER + pro * PRECO_PRO;
@@ -221,12 +221,12 @@ const MetricasTab = () => {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              <TitleWithTip title="Trial" tip="Oficinas em período de teste gratuito de 14 dias. Ainda não pagam — quando o trial expira, viram clientes pagantes ou são desativadas." />
+              <TitleWithTip title="Sem assinatura" tip="Oficinas cadastradas que ainda não assinaram nenhum plano pago. Sem acesso ao sistema até escolherem Starter ou Pro." />
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{trial}</div>
-            <p className="text-xs text-muted-foreground">{((trial / total) * 100).toFixed(1)}% do total</p>
+            <div className="text-2xl font-bold">{inativas}</div>
+            <p className="text-xs text-muted-foreground">{((inativas / total) * 100).toFixed(1)}% do total</p>
           </CardContent>
         </Card>
         <Card>
@@ -463,7 +463,7 @@ const OficinasTab = () => {
           <Select value={novoPlano} onValueChange={setNovoPlano}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="trial">Trial</SelectItem>
+              <SelectItem value="inativo">Inativo (sem assinatura)</SelectItem>
               <SelectItem value="starter">Starter</SelectItem>
               <SelectItem value="pro">Pro</SelectItem>
             </SelectContent>
