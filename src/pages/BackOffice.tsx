@@ -149,6 +149,7 @@ const MetricasTab = () => {
   const [planos, setPlanos] = useState<Record<string, number>>({});
   const [crescimento, setCrescimento] = useState<{ mes: string; total: number }[]>([]);
   const [atividade, setAtividade] = useState({ osHoje: 0, osMes: 0, orcMes: 0 });
+  const [erros, setErros] = useState<{ context: string; total: number; ultimo: string }[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
