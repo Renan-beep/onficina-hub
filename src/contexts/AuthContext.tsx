@@ -23,6 +23,7 @@ interface AuthContextType {
   isDono: boolean;
   loading: boolean;
   trialExpired: boolean;
+  isInGracePeriod: boolean;
   signOut: () => Promise<void>;
 }
 
