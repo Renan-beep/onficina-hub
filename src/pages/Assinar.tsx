@@ -14,7 +14,7 @@ const plans = [
     name: "Starter",
     priceId: "starter_monthly",
     desc: "Para digitalizar sua oficina do jeito certo",
-    monthlyPrice: 97,
+    monthlyPrice: 197,
     popular: false,
     features: [
       "Orçamentos profissionais em PDF com envio pelo WhatsApp",
@@ -36,7 +36,7 @@ const plans = [
     name: "Pro",
     priceId: "pro_monthly",
     desc: "Para oficinas que querem crescer com controle",
-    monthlyPrice: 197,
+    monthlyPrice: 297,
     popular: true,
     features: [
       "Tudo do Starter",

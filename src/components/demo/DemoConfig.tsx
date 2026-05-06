@@ -638,7 +638,7 @@ const DemoConfig = () => {
           const isTrial = planoAtual === "trial";
           const isStarter = planoAtual === "starter" || planoAtual === "basico" || planoAtual === "básico";
 
-          const PRECOS: Record<string, number> = { starter: 97, pro: 197, trial: 0 };
+          const PRECOS: Record<string, number> = { starter: 197, pro: 297, trial: 0 };
           const precoAtual = PRECOS[planoAtual] ?? 0;
 
           const featuresStarter = [
@@ -759,7 +759,7 @@ const DemoConfig = () => {
                   </p>
 
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-foreground">R$ 197</span>
+                    <span className="text-3xl font-bold text-foreground">R$ 297</span>
                     <span className="text-xs text-muted-foreground">/mês</span>
                     <span className="ml-2 text-[11px] text-muted-foreground line-through">
                       R$ {precoAtual} atual

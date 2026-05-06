@@ -16,8 +16,8 @@ const PLAN_META: Record<
   { label: string; badge: string; price: string | null }
 > = {
   trial: { label: "Trial", badge: "bg-muted text-muted-foreground", price: null },
-  starter: { label: "Starter", badge: "bg-emerald-500/15 text-emerald-500", price: "R$ 97/mês" },
-  pro: { label: "Pro", badge: "bg-purple-500/15 text-purple-500", price: "R$ 197/mês" },
+  starter: { label: "Starter", badge: "bg-emerald-500/15 text-emerald-500", price: "R$ 197/mês" },
+  pro: { label: "Pro", badge: "bg-purple-500/15 text-purple-500", price: "R$ 297/mês" },
 };
 
 const PainelAssinatura = () => {
@@ -242,7 +242,7 @@ const PainelAssinatura = () => {
                 <div>
                   <p className="text-sm font-semibold">Fazer upgrade para Pro</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    R$ 197/mês — Gestão de Pátio, Analytics avançado, Site da oficina e muito mais.
+                    R$ 297/mês — Gestão de Pátio, Analytics avançado, Site da oficina e muito mais.
                   </p>
                 </div>
                 <Button
@@ -256,7 +256,7 @@ const PainelAssinatura = () => {
                       Processando upgrade...
                     </>
                   ) : (
-                    "Fazer upgrade para Pro — R$ 197/mês"
+                    "Fazer upgrade para Pro — R$ 297/mês"
                   )}
                 </Button>
                 <p className="text-[11px] text-muted-foreground text-center">

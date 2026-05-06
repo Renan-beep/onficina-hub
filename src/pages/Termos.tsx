@@ -48,8 +48,8 @@ const Termos = () => (
         <section>
           <h2 className="mb-2 text-lg font-semibold">4. Planos e pagamento</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground">
-            <li>Plano Starter: R$ 97/mês</li>
-            <li>Plano Pro: R$ 197/mês</li>
+            <li>Plano Starter: R$ 197/mês</li>
+            <li>Plano Pro: R$ 297/mês</li>
             <li>Trial gratuito de 14 dias, sem necessidade de cartão de crédito.</li>
             <li>Pagamentos processados pelo Stripe.</li>
             <li>Cancelamento a qualquer momento pelo painel.</li>

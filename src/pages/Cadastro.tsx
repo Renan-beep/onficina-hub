@@ -10,7 +10,7 @@ import { publicUrl } from "@/lib/publicUrl";
 const plans = [
   {
     name: "Starter",
-    monthlyPrice: 97,
+    monthlyPrice: 197,
     features: [
       "Pipeline completa de OS",
       "Orçamentos em PDF + WhatsApp",
@@ -21,7 +21,7 @@ const plans = [
   },
   {
     name: "Pro",
-    monthlyPrice: 197,
+    monthlyPrice: 297,
     features: [
       "Tudo do Starter",
       "Gestão de Pátio",
