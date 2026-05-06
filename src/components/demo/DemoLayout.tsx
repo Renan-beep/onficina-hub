@@ -243,12 +243,25 @@ const DemoLayout = ({ activeKey, onNavigate, children }: DemoLayoutProps) => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
-        <div className="flex h-14 items-center justify-between px-4 lg:px-6">
-          <div className="flex items-center gap-3">
+        <div className="flex h-14 items-center justify-between gap-2 px-3 lg:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <Logo size="sm" />
-            <span className="text-sm font-medium text-muted-foreground">Sistema ONficina</span>
+            <span className="hidden text-sm font-medium text-muted-foreground sm:inline">Sistema ONficina</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate("treinamentos")}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors sm:px-3 sm:py-2 ${
+                activeKey === "treinamentos"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-primary/15 text-primary hover:bg-primary/25"
+              }`}
+              title="Treinamentos"
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span className="hidden sm:inline">Treinamentos</span>
+            </button>
             <div className="relative" ref={notifRef}>
               <button
                 type="button"
