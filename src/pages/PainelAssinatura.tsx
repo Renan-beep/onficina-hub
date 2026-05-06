@@ -206,6 +206,28 @@ const PainelAssinatura = () => {
             </div>
           </Card>
         )}
+        {isInGracePeriod && oficina?.grace_period_until && (
+          <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-4">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-sm font-semibold text-purple-400">
+                Acesso Pro ativo por mais{" "}
+                {Math.max(0, Math.ceil(
+                  (new Date(oficina.grace_period_until).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+                ))}{" "}
+                dia(s)
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Você tem acesso completo ao plano Pro durante os primeiros 7 dias. Após esse período, o acesso volta ao Starter. Faça upgrade para manter o Pro.
+            </p>
+            <button
+              onClick={() => navigate("/assinar")}
+              className="mt-3 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-700"
+            >
+              Manter acesso Pro — R$ 297/mês
+            </button>
+          </div>
+        )}
         <Card className="space-y-6 p-8">
           <div className="text-center">
             <h1 className="text-xl font-bold">Sua assinatura</h1>
