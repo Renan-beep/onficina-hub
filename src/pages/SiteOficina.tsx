@@ -61,7 +61,73 @@ const Stars = ({ media, total }: { media: number; total: number }) => {
   );
 };
 
-// ============ TEMPLATE 1 — Dark / Bold / Funilaria ============
+const Galeria = ({ fotos }: { fotos: string[] }) => {
+  if (!fotos?.length) return null;
+  return (
+    <section className="px-4 py-12">
+      <div className="mx-auto max-w-5xl">
+        <h2 className="mb-6 text-xl font-bold uppercase tracking-wide">Nossa Oficina</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {fotos.map((url, i) => (
+            <img
+              key={i}
+              src={url}
+              alt=""
+              loading="lazy"
+              className="aspect-square w-full rounded-xl border border-current/10 object-cover"
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const AvaliacoesBlock = ({
+  avs,
+  media,
+  total,
+}: {
+  avs: Avaliacao[];
+  media: number;
+  total: number;
+}) => {
+  if (!avs?.length) return null;
+  return (
+    <section className="px-4 py-12">
+      <div className="mx-auto max-w-5xl">
+        <h2 className="mb-2 text-xl font-bold uppercase tracking-wide">
+          O que nossos clientes dizem
+        </h2>
+        <div className="mb-6">
+          <Stars media={media} total={total} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+          {avs.map((av) => (
+            <div key={av.id} className="rounded-xl border border-current/10 bg-current/[0.03] p-4">
+              <div className="mb-2 flex">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={`h-4 w-4 ${
+                      n <= av.nota ? "fill-amber-400 text-amber-400" : "opacity-20"
+                    }`}
+                  />
+                ))}
+              </div>
+              {av.comentario && (
+                <p className="mb-3 text-sm italic leading-relaxed opacity-80">"{av.comentario}"</p>
+              )}
+              <p className="text-xs font-semibold opacity-60">{av.nome_cliente || "Cliente"}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+
 const Template1 = ({ data }: { data: SiteData }) => {
   const { oficina, servicos, avaliacoes } = data;
   return (
