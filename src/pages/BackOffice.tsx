@@ -163,6 +163,7 @@ const MetricasTab = () => {
       seisMesesAtras.setHours(0, 0, 0, 0);
 
       ofs?.forEach((o) => {
+        if (o.plano === "dev") return; // contas dev não entram nas métricas
         counts[o.plano] = (counts[o.plano] || 0) + 1;
         const d = new Date(o.created_at);
         if (d >= seisMesesAtras) {
@@ -466,6 +467,7 @@ const OficinasTab = () => {
               <SelectItem value="inativo">Inativo (sem assinatura)</SelectItem>
               <SelectItem value="starter">Starter</SelectItem>
               <SelectItem value="pro">Pro</SelectItem>
+              <SelectItem value="dev">Dev (acesso total, fora das métricas)</SelectItem>
             </SelectContent>
           </Select>
           <DialogFooter>
