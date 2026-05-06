@@ -16,6 +16,7 @@ import {
   XCircle,
   Wrench,
   Check,
+  Camera,
 } from "lucide-react";
 import OrcamentoFormModal from "./OrcamentoFormModal";
 import EmptyModuleState from "./EmptyModuleState";
@@ -73,6 +74,9 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
   const [convertOrc, setConvertOrc] = useState<any | null>(null);
   const [convertColaboradorId, setConvertColaboradorId] = useState<string>("");
   const [convertPrazo, setConvertPrazo] = useState<string>(defaultPrazo());
+  const [convertKmInicial, setConvertKmInicial] = useState("");
+  const [convertFotosEntrada, setConvertFotosEntrada] = useState<File[]>([]);
+  const [convertFotoPreviews, setConvertFotoPreviews] = useState<string[]>([]);
   const [deleteOrc, setDeleteOrc] = useState<any | null>(null);
 
   const { data: colaboradoresAtivos } = useQuery({
@@ -210,7 +214,12 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
 
   async function handleCriarOS(
     orc: any,
-    opts?: { colaboradorId?: string | null; prazoEstimado?: string | null },
+    opts?: {
+      colaboradorId?: string | null;
+      prazoEstimado?: string | null;
+      kmInicial?: number | null;
+      fotosEntrada?: File[];
+    },
   ) {
     if (!oficina_id) return;
     setCreatingOsId(orc.id);
@@ -291,10 +300,35 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
           valor_total: valorTotal,
           observacoes: orc.observacao || null,
           pecas: pecasNorm,
+          km_inicial: opts?.kmInicial ?? null,
         } as any)
         .select("id")
         .single();
       if (error) throw error;
+
+      // Upload de fotos de entrada (se houver)
+      if (osCriada && opts?.fotosEntrada && opts.fotosEntrada.length > 0) {
+        const urls: string[] = [];
+        for (const file of opts.fotosEntrada) {
+          const ext = file.name.split(".").pop() || "jpg";
+          const path = `${oficina_id}/${osCriada.id}/entrada_${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+          const { error: upErr } = await supabase.storage
+            .from("os-fotos")
+            .upload(path, file);
+          if (!upErr) {
+            const { data: urlData } = supabase.storage
+              .from("os-fotos")
+              .getPublicUrl(path);
+            urls.push(urlData.publicUrl);
+          }
+        }
+        if (urls.length > 0) {
+          await supabase
+            .from("ordens_servico")
+            .update({ fotos_entrada: urls })
+            .eq("id", osCriada.id);
+        }
+      }
 
       // Copia serviços do orçamento para a OS
       if (osCriada && servicosArr.length > 0) {
@@ -555,7 +589,14 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
 
       <OrcamentoFormModal open={showForm} onOpenChange={setShowForm} orcamentoId={editingId} />
 
-      <Dialog open={!!convertOrc} onOpenChange={(o) => !o && setConvertOrc(null)}>
+      <Dialog open={!!convertOrc} onOpenChange={(o) => {
+        if (!o) {
+          setConvertOrc(null);
+          setConvertKmInicial("");
+          setConvertFotosEntrada([]);
+          setConvertFotoPreviews([]);
+        }
+      }}>
         <DialogContent className="max-w-md">
           {convertOrc && (() => {
             const servicosArr: any[] = Array.isArray(convertOrc.servicos) ? convertOrc.servicos : [];
@@ -603,6 +644,62 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
                     />
                   </div>
 
+                  {/* KM Inicial — opcional */}
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      KM inicial
+                      <span className="ml-1 text-muted-foreground/60 normal-case font-normal">(opcional)</span>
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Ex: 85.000"
+                      value={convertKmInicial}
+                      onChange={(e) => setConvertKmInicial(e.target.value)}
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                      min={0}
+                    />
+                  </div>
+
+                  {/* Fotos de entrada — opcional */}
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Fotos de entrada do veículo
+                      <span className="ml-1 text-muted-foreground/60 normal-case font-normal">(opcional)</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-border bg-muted/20 px-3 py-2.5 text-sm hover:bg-muted/40 transition-colors">
+                      <Camera className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-muted-foreground">
+                        {convertFotosEntrada.length > 0
+                          ? `${convertFotosEntrada.length} foto(s) selecionada(s)`
+                          : "Selecionar fotos de entrada"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          setConvertFotosEntrada(files);
+                          const previews = files.map((f) => URL.createObjectURL(f));
+                          setConvertFotoPreviews(previews);
+                        }}
+                      />
+                    </label>
+                    {convertFotoPreviews.length > 0 && (
+                      <div className="mt-2 flex gap-2 flex-wrap">
+                        {convertFotoPreviews.map((src, i) => (
+                          <img
+                            key={i}
+                            src={src}
+                            alt=""
+                            className="h-16 w-16 rounded-md object-cover border border-border"
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="rounded-md border border-border bg-muted/20 p-3 text-xs space-y-1">
                     <div>
                       <span className="font-semibold text-muted-foreground">Cliente: </span>
@@ -634,10 +731,18 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
                     disabled={creatingOsId === convertOrc.id}
                     onClick={async () => {
                       const orc = convertOrc;
+                      const fotosParaUpload = [...convertFotosEntrada];
                       setConvertOrc(null);
+                      setConvertKmInicial("");
+                      setConvertFotosEntrada([]);
+                      setConvertFotoPreviews([]);
                       await handleCriarOS(orc, {
                         colaboradorId: convertColaboradorId || null,
                         prazoEstimado: convertPrazo || null,
+                        kmInicial: convertKmInicial
+                          ? parseInt(convertKmInicial, 10)
+                          : null,
+                        fotosEntrada: fotosParaUpload,
                       });
                     }}
                     className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
