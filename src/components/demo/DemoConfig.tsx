@@ -103,6 +103,7 @@ const DemoConfig = () => {
   // ===== Notificações por e-mail =====
   const [digestAtivo, setDigestAtivo] = useState(false);
   const [digestEmail, setDigestEmail] = useState("");
+  const [retencaoAtivo, setRetencaoAtivo] = useState(true);
   const [savingDigest, setSavingDigest] = useState(false);
 
   // ===== Mercado Pago =====
