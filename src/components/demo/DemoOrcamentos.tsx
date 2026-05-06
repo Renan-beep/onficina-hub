@@ -16,6 +16,7 @@ import {
   XCircle,
   Wrench,
   Check,
+  Camera,
 } from "lucide-react";
 import OrcamentoFormModal from "./OrcamentoFormModal";
 import EmptyModuleState from "./EmptyModuleState";
