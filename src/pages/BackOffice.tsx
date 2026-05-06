@@ -32,6 +32,7 @@ import {
 import { toast } from "sonner";
 import { MoreHorizontal, ShieldCheck, Loader2, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import SmokeTest from "@/components/admin/SmokeTest";
 
 const InfoTip = ({ text }: { text: string }) => (
   <TooltipProvider delayDuration={150}>
@@ -120,11 +121,12 @@ const BackOffice = () => {
       </header>
 
       <Tabs defaultValue="metricas">
-        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
+        <TabsList className="grid w-full grid-cols-5 max-w-3xl">
           <TabsTrigger value="metricas">Métricas</TabsTrigger>
           <TabsTrigger value="oficinas">Oficinas</TabsTrigger>
           <TabsTrigger value="notificacoes">Notificações</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+          <TabsTrigger value="diagnostico">Diagnóstico</TabsTrigger>
         </TabsList>
 
         <TabsContent value="metricas" className="mt-6">
@@ -138,6 +140,9 @@ const BackOffice = () => {
         </TabsContent>
         <TabsContent value="financeiro" className="mt-6">
           <FinanceiroTab />
+        </TabsContent>
+        <TabsContent value="diagnostico" className="mt-6">
+          <SmokeTest />
         </TabsContent>
       </Tabs>
     </div>
