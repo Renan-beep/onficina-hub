@@ -300,10 +300,35 @@ const DemoOrcamentos = ({ onNavigate, embedded = false }: DemoOrcamentosProps = 
           valor_total: valorTotal,
           observacoes: orc.observacao || null,
           pecas: pecasNorm,
+          km_inicial: opts?.kmInicial ?? null,
         } as any)
         .select("id")
         .single();
       if (error) throw error;
+
+      // Upload de fotos de entrada (se houver)
+      if (osCriada && opts?.fotosEntrada && opts.fotosEntrada.length > 0) {
+        const urls: string[] = [];
+        for (const file of opts.fotosEntrada) {
+          const ext = file.name.split(".").pop() || "jpg";
+          const path = `${oficina_id}/${osCriada.id}/entrada_${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+          const { error: upErr } = await supabase.storage
+            .from("os-fotos")
+            .upload(path, file);
+          if (!upErr) {
+            const { data: urlData } = supabase.storage
+              .from("os-fotos")
+              .getPublicUrl(path);
+            urls.push(urlData.publicUrl);
+          }
+        }
+        if (urls.length > 0) {
+          await supabase
+            .from("ordens_servico")
+            .update({ fotos_entrada: urls })
+            .eq("id", osCriada.id);
+        }
+      }
 
       // Copia serviços do orçamento para a OS
       if (osCriada && servicosArr.length > 0) {
