@@ -98,21 +98,12 @@ Deno.serve(async (req) => {
       return json(500, { error: "Erro ao criar oficina: " + (ofErr?.message ?? "") });
     }
 
-    // 3) Vincular como dono em usuarios_oficina
-    const { error: linkErr } = await admin
+    // 3) Vínculo como dono já é criado pelo trigger registrar_dono_oficina.
+    //    Apenas garantir nome correto via update.
+    await admin
       .from("usuarios_oficina")
-      .insert({
-        oficina_id: oficina.id,
-        user_id: userId,
-        role: "dono",
-        nome: email.split("@")[0],
-        ativo: true,
-      });
-    if (linkErr) {
-      await admin.from("oficinas").delete().eq("id", oficina.id);
-      await admin.auth.admin.deleteUser(userId);
-      return json(500, { error: "Erro ao vincular dono: " + linkErr.message });
-    }
+      .update({ nome: email.split("@")[0], ativo: true })
+      .eq("user_id", userId);
 
     // 4) Atualizar metadata do auth user com oficina_id
     await admin.auth.admin.updateUserById(userId, {
@@ -121,6 +112,7 @@ Deno.serve(async (req) => {
 
     return json(200, { ok: true, user_id: userId, oficina_id: oficina.id });
   } catch (e) {
+    console.error("admin-create-demo error", e);
     return json(500, { error: (e as Error).message });
   }
 });
