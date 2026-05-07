@@ -420,6 +420,28 @@ const DemoConfig = () => {
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
   }
 
+  async function salvarNf() {
+    if (!oficina_id) return;
+    const value = nfUrl.trim();
+    if (value && !/^https?:\/\//i.test(value)) {
+      toast.error("Cole uma URL válida (começa com https://)");
+      return;
+    }
+    setSavingNf(true);
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ nf_prefeitura_url: value || null } as any)
+      .eq("id", oficina_id);
+    setSavingNf(false);
+    if (error) {
+      toast.error("Erro ao salvar link.");
+      return;
+    }
+    toast.success("Link da prefeitura salvo.");
+    qc.invalidateQueries({ queryKey: ["oficina-config"] });
+    qc.invalidateQueries({ queryKey: ["nf-prefeitura-url"] });
+  }
+
   async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !oficina_id) return;
