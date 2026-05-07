@@ -17,7 +17,7 @@ const Hero = () => {
               Gestão de oficinas de funilaria e pintura
             </p>
 
-            <h1 className="mb-4 text-5xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl">
+            <h1 className="mb-4 text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-7xl">
               Menos papel.
               <br />
               Mais carros prontos.
