@@ -17,7 +17,7 @@ import {
 import { TrendingUp, DollarSign, Target, UserX, MessageCircle } from "lucide-react";
 import EmptyModuleState from "./EmptyModuleState";
 
-const PRO_PLANS = ["pro", "trial"];
+const PRO_PLANS = ["pro", "trial", "dev"];
 
 type Periodo = "hoje" | "7d" | "30d" | "mes" | "mes_anterior" | "custom";
 
