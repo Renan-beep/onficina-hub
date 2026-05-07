@@ -343,26 +343,29 @@ const Template3 = ({ data }: { data: SiteData }) => {
               O que fazemos por você
             </h3>
             <div className="grid gap-4 md:grid-cols-3">
-              {servicos.map((s) => (
-                <div
-                  key={s.id}
-                  className="rounded-2xl border-2 border-primary/20 bg-card p-5 transition hover:border-primary hover:shadow-lg"
-                >
-                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                    <Wrench className="h-5 w-5 text-primary" />
+              {servicos.map((s) => {
+                const urls = fotosDoServico(normalizeFotos(oficina.site_fotos), s);
+                return (
+                  <div
+                    key={s.id}
+                    className="rounded-2xl border-2 border-primary/20 bg-card p-5 transition hover:border-primary hover:shadow-lg"
+                  >
+                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                      <Wrench className="h-5 w-5 text-primary" />
+                    </div>
+                    <h4 className="font-bold">{s.nome}</h4>
+                    {s.descricao && (
+                      <p className="mt-1 text-sm text-muted-foreground">{s.descricao}</p>
+                    )}
+                    <ServicoFotos urls={urls} />
                   </div>
-                  <h4 className="font-bold">{s.nome}</h4>
-                  {s.descricao && (
-                    <p className="mt-1 text-sm text-muted-foreground">{s.descricao}</p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
       )}
 
-      <Galeria fotos={oficina.site_fotos} />
       <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
 
       <section className="bg-muted/30 px-4 py-10">
