@@ -178,18 +178,21 @@ const Template1 = ({ data }: { data: SiteData }) => {
               Nossos serviços
             </h3>
             <div className="grid gap-4 md:grid-cols-2">
-              {servicos.map((s) => (
-                <div key={s.id} className="border border-zinc-800 bg-zinc-900 p-5">
-                  <h4 className="font-semibold uppercase">{s.nome}</h4>
-                  {s.descricao && <p className="mt-2 text-sm text-zinc-400">{s.descricao}</p>}
-                </div>
-              ))}
+              {servicos.map((s) => {
+                const urls = fotosDoServico(normalizeFotos(oficina.site_fotos), s);
+                return (
+                  <div key={s.id} className="border border-zinc-800 bg-zinc-900 p-5">
+                    <h4 className="font-semibold uppercase">{s.nome}</h4>
+                    {s.descricao && <p className="mt-2 text-sm text-zinc-400">{s.descricao}</p>}
+                    <ServicoFotos urls={urls} />
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
       )}
 
-      <Galeria fotos={oficina.site_fotos} />
       <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
 
       <section className="border-t border-zinc-800 px-4 py-10">
