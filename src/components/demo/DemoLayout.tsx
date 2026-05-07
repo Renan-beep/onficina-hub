@@ -68,6 +68,7 @@ interface DemoLayoutProps {
 const DemoLayout = ({ activeKey, onNavigate, children }: DemoLayoutProps) => {
   const navigate = useNavigate();
   const { signOut, oficina, oficina_id, isDono, isInGracePeriod } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const isPro = !!oficina?.plano && (PRO_PLANS.includes(oficina.plano) || isInGracePeriod);
 
