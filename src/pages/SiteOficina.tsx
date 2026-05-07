@@ -62,43 +62,32 @@ const Stars = ({ media, total }: { media: number; total: number }) => {
   );
 };
 
-const Galeria = ({ fotos }: { fotos: (SiteFoto | string)[] }) => {
-  if (!fotos?.length) return null;
-  const norm: SiteFoto[] = fotos.map((f) =>
-    typeof f === "string" ? { url: f, servico_nome: null } : f
-  );
-  const groups = new Map<string, { nome: string; urls: string[] }>();
-  for (const f of norm) {
-    const key = f.servico_id || f.servico_nome || "_sem";
-    const nome = f.servico_nome || "Galeria";
-    const g = groups.get(key) || { nome, urls: [] };
-    g.urls.push(f.url);
-    groups.set(key, g);
-  }
+const normalizeFotos = (fotos: (SiteFoto | string)[] | undefined): SiteFoto[] =>
+  (fotos || []).map((f) => (typeof f === "string" ? { url: f, servico_nome: null } : f));
+
+const fotosDoServico = (fotos: SiteFoto[], s: { id: string; nome: string }) =>
+  fotos
+    .filter(
+      (f) =>
+        (f.servico_id && f.servico_id === s.id) ||
+        (!f.servico_id && f.servico_nome && f.servico_nome === s.nome),
+    )
+    .map((f) => f.url);
+
+const ServicoFotos = ({ urls }: { urls: string[] }) => {
+  if (!urls.length) return null;
   return (
-    <section className="px-4 py-12">
-      <div className="mx-auto max-w-5xl space-y-10">
-        <h2 className="text-xl font-bold uppercase tracking-wide">Nossos trabalhos</h2>
-        {Array.from(groups.values()).map((g, gi) => (
-          <div key={gi}>
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider opacity-80">
-              {g.nome}
-            </h3>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-              {g.urls.map((url, i) => (
-                <img
-                  key={i}
-                  src={url}
-                  alt=""
-                  loading="lazy"
-                  className="aspect-square w-full rounded-xl border border-current/10 object-cover"
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
+    <div className="mt-3 grid grid-cols-3 gap-1.5">
+      {urls.slice(0, 6).map((url, i) => (
+        <img
+          key={i}
+          src={url}
+          alt=""
+          loading="lazy"
+          className="aspect-square w-full rounded-md object-cover"
+        />
+      ))}
+    </div>
   );
 };
 
@@ -189,18 +178,21 @@ const Template1 = ({ data }: { data: SiteData }) => {
               Nossos serviços
             </h3>
             <div className="grid gap-4 md:grid-cols-2">
-              {servicos.map((s) => (
-                <div key={s.id} className="border border-zinc-800 bg-zinc-900 p-5">
-                  <h4 className="font-semibold uppercase">{s.nome}</h4>
-                  {s.descricao && <p className="mt-2 text-sm text-zinc-400">{s.descricao}</p>}
-                </div>
-              ))}
+              {servicos.map((s) => {
+                const urls = fotosDoServico(normalizeFotos(oficina.site_fotos), s);
+                return (
+                  <div key={s.id} className="border border-zinc-800 bg-zinc-900 p-5">
+                    <h4 className="font-semibold uppercase">{s.nome}</h4>
+                    {s.descricao && <p className="mt-2 text-sm text-zinc-400">{s.descricao}</p>}
+                    <ServicoFotos urls={urls} />
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
       )}
 
-      <Galeria fotos={oficina.site_fotos} />
       <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
 
       <section className="border-t border-zinc-800 px-4 py-10">
@@ -267,24 +259,27 @@ const Template2 = ({ data }: { data: SiteData }) => {
               Serviços
             </h3>
             <div className="grid gap-3 md:grid-cols-3">
-              {servicos.map((s, idx) => (
-                <div
-                  key={s.id}
-                  className="rounded-lg border border-transparent bg-white p-5 shadow-sm transition hover:border-zinc-300 hover:shadow-md"
-                >
-                  <p className="mb-3 text-3xl font-light text-zinc-300">
-                    {String(idx + 1).padStart(2, "0")}
-                  </p>
-                  <h4 className="text-sm font-semibold">{s.nome}</h4>
-                  {s.descricao && <p className="mt-1 text-xs text-zinc-500">{s.descricao}</p>}
-                </div>
-              ))}
+              {servicos.map((s, idx) => {
+                const urls = fotosDoServico(normalizeFotos(oficina.site_fotos), s);
+                return (
+                  <div
+                    key={s.id}
+                    className="rounded-lg border border-transparent bg-white p-5 shadow-sm transition hover:border-zinc-300 hover:shadow-md"
+                  >
+                    <p className="mb-3 text-3xl font-light text-zinc-300">
+                      {String(idx + 1).padStart(2, "0")}
+                    </p>
+                    <h4 className="text-sm font-semibold">{s.nome}</h4>
+                    {s.descricao && <p className="mt-1 text-xs text-zinc-500">{s.descricao}</p>}
+                    <ServicoFotos urls={urls} />
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
       )}
 
-      <Galeria fotos={oficina.site_fotos} />
       <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
 
       <section className="px-4 py-12">
@@ -348,26 +343,29 @@ const Template3 = ({ data }: { data: SiteData }) => {
               O que fazemos por você
             </h3>
             <div className="grid gap-4 md:grid-cols-3">
-              {servicos.map((s) => (
-                <div
-                  key={s.id}
-                  className="rounded-2xl border-2 border-primary/20 bg-card p-5 transition hover:border-primary hover:shadow-lg"
-                >
-                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                    <Wrench className="h-5 w-5 text-primary" />
+              {servicos.map((s) => {
+                const urls = fotosDoServico(normalizeFotos(oficina.site_fotos), s);
+                return (
+                  <div
+                    key={s.id}
+                    className="rounded-2xl border-2 border-primary/20 bg-card p-5 transition hover:border-primary hover:shadow-lg"
+                  >
+                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                      <Wrench className="h-5 w-5 text-primary" />
+                    </div>
+                    <h4 className="font-bold">{s.nome}</h4>
+                    {s.descricao && (
+                      <p className="mt-1 text-sm text-muted-foreground">{s.descricao}</p>
+                    )}
+                    <ServicoFotos urls={urls} />
                   </div>
-                  <h4 className="font-bold">{s.nome}</h4>
-                  {s.descricao && (
-                    <p className="mt-1 text-sm text-muted-foreground">{s.descricao}</p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
       )}
 
-      <Galeria fotos={oficina.site_fotos} />
       <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
 
       <section className="bg-muted/30 px-4 py-10">
