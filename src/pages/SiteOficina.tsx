@@ -259,24 +259,27 @@ const Template2 = ({ data }: { data: SiteData }) => {
               Serviços
             </h3>
             <div className="grid gap-3 md:grid-cols-3">
-              {servicos.map((s, idx) => (
-                <div
-                  key={s.id}
-                  className="rounded-lg border border-transparent bg-white p-5 shadow-sm transition hover:border-zinc-300 hover:shadow-md"
-                >
-                  <p className="mb-3 text-3xl font-light text-zinc-300">
-                    {String(idx + 1).padStart(2, "0")}
-                  </p>
-                  <h4 className="text-sm font-semibold">{s.nome}</h4>
-                  {s.descricao && <p className="mt-1 text-xs text-zinc-500">{s.descricao}</p>}
-                </div>
-              ))}
+              {servicos.map((s, idx) => {
+                const urls = fotosDoServico(normalizeFotos(oficina.site_fotos), s);
+                return (
+                  <div
+                    key={s.id}
+                    className="rounded-lg border border-transparent bg-white p-5 shadow-sm transition hover:border-zinc-300 hover:shadow-md"
+                  >
+                    <p className="mb-3 text-3xl font-light text-zinc-300">
+                      {String(idx + 1).padStart(2, "0")}
+                    </p>
+                    <h4 className="text-sm font-semibold">{s.nome}</h4>
+                    {s.descricao && <p className="mt-1 text-xs text-zinc-500">{s.descricao}</p>}
+                    <ServicoFotos urls={urls} />
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
       )}
 
-      <Galeria fotos={oficina.site_fotos} />
       <AvaliacoesBlock avs={data.avaliacoes_exibidas} media={avaliacoes.media} total={avaliacoes.total} />
 
       <section className="px-4 py-12">
