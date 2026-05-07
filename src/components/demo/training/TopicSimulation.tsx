@@ -92,10 +92,7 @@ const SimView = ({
       {/* Content area — usa zoom CSS para escalar UI interna */}
       <div
         className="p-3"
-        style={{
-          // @ts-expect-error zoom is supported in major browsers
-          zoom: scale,
-        }}
+        style={{ zoom: scale } as React.CSSProperties}
       >
         {frame.elements}
       </div>
