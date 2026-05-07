@@ -322,7 +322,7 @@ const DemoTreinamentos = () => {
                         {topico.descricao}
                       </p>
                       {frames ? (
-                        <TopicSimulation frames={frames} />
+                        <TopicSimulation frames={frames} descricao={topico.descricao} titulo={topico.titulo} />
                       ) : (
                         <div className="w-full max-w-md rounded-lg border border-white/10 bg-[#0a0a0a] p-4 flex items-center justify-center" style={{ minHeight: 100 }}>
                           <span className="text-[10px] text-muted-foreground">Simulação em breve</span>
