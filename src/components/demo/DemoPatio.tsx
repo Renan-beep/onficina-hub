@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import OSSheetContent from "./OSSheetContent";
+import { OSQRCode } from "@/components/OSQRCode";
 import EmptyModuleState from "./EmptyModuleState";
 import type { Tables } from "@/integrations/supabase/types";
 import type { OSWithRelations } from "./DemoOS";
