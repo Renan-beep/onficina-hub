@@ -88,6 +88,8 @@ const DemoConfig = () => {
   const [cnpj, setCnpj] = useState("");
   const [endereco, setEndereco] = useState("");
   const [googleUrl, setGoogleUrl] = useState("");
+  const [nfUrl, setNfUrl] = useState("");
+  const [savingNf, setSavingNf] = useState(false);
   const [savingDados, setSavingDados] = useState(false);
   const [savingGoogle, setSavingGoogle] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
