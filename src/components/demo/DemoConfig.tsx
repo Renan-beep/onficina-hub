@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Star, ExternalLink, Loader2, Upload, X, CalendarDays, Copy, Globe, Users, UserPlus, Trash2, MessageCircle, Info, Building2, User as UserIcon, CreditCard, Bell, ChevronRight, Settings as SettingsIcon, Check, Lock, Sparkles, ArrowUpRight, Wallet } from "lucide-react";
+import { Star, ExternalLink, Loader2, Upload, X, CalendarDays, Copy, Globe, Users, UserPlus, Trash2, MessageCircle, Info, Building2, User as UserIcon, CreditCard, Bell, ChevronRight, Settings as SettingsIcon, Check, Lock, Sparkles, ArrowUpRight, Wallet, Receipt } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { publicUrl, getPublicBaseUrl } from "@/lib/publicUrl";
@@ -63,7 +63,7 @@ const DemoConfig = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("oficinas")
-        .select("id, nome, telefone, plano, trial_expires_at, google_review_url, logo_url, cnpj, endereco, slug, landing_template, landing_ativo, landing_descricao, landing_servicos_exibidos, email_digest_ativo, email_digest, email_retencao_ativo, mp_public_key")
+        .select("id, nome, telefone, plano, trial_expires_at, google_review_url, logo_url, cnpj, endereco, slug, landing_template, landing_ativo, landing_descricao, landing_servicos_exibidos, email_digest_ativo, email_digest, email_retencao_ativo, mp_public_key, nf_prefeitura_url")
         .eq("id", oficina_id!)
         .maybeSingle();
       return data;
@@ -88,6 +88,8 @@ const DemoConfig = () => {
   const [cnpj, setCnpj] = useState("");
   const [endereco, setEndereco] = useState("");
   const [googleUrl, setGoogleUrl] = useState("");
+  const [nfUrl, setNfUrl] = useState("");
+  const [savingNf, setSavingNf] = useState(false);
   const [savingDados, setSavingDados] = useState(false);
   const [savingGoogle, setSavingGoogle] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -238,6 +240,7 @@ const DemoConfig = () => {
       setCnpj(oficina.cnpj || "");
       setEndereco(oficina.endereco || "");
       setGoogleUrl(oficina.google_review_url || "");
+      setNfUrl((oficina as any).nf_prefeitura_url || "");
       setSiteAtivo(!!(oficina as any).landing_ativo);
       setSiteSlug(oficina.slug || "");
       setSiteTemplate(Number((oficina as any).landing_template) || 1);
@@ -417,6 +420,28 @@ const DemoConfig = () => {
     qc.invalidateQueries({ queryKey: ["oficina-config"] });
   }
 
+  async function salvarNf() {
+    if (!oficina_id) return;
+    const value = nfUrl.trim();
+    if (value && !/^https?:\/\//i.test(value)) {
+      toast.error("Cole uma URL válida (começa com https://)");
+      return;
+    }
+    setSavingNf(true);
+    const { error } = await supabase
+      .from("oficinas")
+      .update({ nf_prefeitura_url: value || null } as any)
+      .eq("id", oficina_id);
+    setSavingNf(false);
+    if (error) {
+      toast.error("Erro ao salvar link.");
+      return;
+    }
+    toast.success("Link da prefeitura salvo.");
+    qc.invalidateQueries({ queryKey: ["oficina-config"] });
+    qc.invalidateQueries({ queryKey: ["nf-prefeitura-url"] });
+  }
+
   async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !oficina_id) return;
@@ -524,6 +549,7 @@ const DemoConfig = () => {
     { key: "notificacoes", label: "Notificações", icon: Bell, desc: "Resumo diário por e-mail" },
     { key: "google", label: "Avaliação do Google", icon: Star, desc: "Link para reviews públicas" },
     { key: "pagamentos", label: "Pagamentos online", icon: Wallet, desc: "Conecte o Mercado Pago (PIX e cartão)" },
+    { key: "fiscal", label: "Fiscal", icon: Receipt, desc: "Link do sistema de NF da prefeitura" },
     { key: "agenda", label: "Agendamento online", icon: CalendarDays, desc: "Janela e limites de agenda" },
     { key: "site", label: "Site da oficina", icon: Globe, desc: "Página pública e templates" },
     ...(isDono ? [{ key: "equipe", label: "Minha equipe", icon: Users, desc: "Operadores e permissões" }] : []),
@@ -955,6 +981,45 @@ const DemoConfig = () => {
           )}
         </div>
 
+        </div>
+
+        {/* Fiscal — Link do sistema da prefeitura */}
+        <div hidden={section !== "fiscal"}>
+          <div className="rounded-lg border border-border p-5">
+            <div className="mb-2 flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-primary" />
+              <h3 className="text-sm font-medium text-foreground">Link do sistema de NF da prefeitura</h3>
+            </div>
+            <p className="mb-4 text-xs text-muted-foreground">
+              Este link será usado no botão de acesso rápido ao emitir notas fiscais manualmente,
+              dentro do Assistente de NF na etapa de Pagamento da OS.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                value={nfUrl}
+                onChange={(e) => setNfUrl(e.target.value)}
+                placeholder="https://nfe.suaprefeitura.gov.br"
+                className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+              <button
+                onClick={salvarNf}
+                disabled={savingNf}
+                className="rounded-lg bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-50"
+              >
+                {savingNf ? "Salvando..." : "Salvar"}
+              </button>
+            </div>
+            {nfUrl && /^https?:\/\//i.test(nfUrl) && (
+              <a
+                href={nfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              >
+                <ExternalLink className="h-3 w-3" /> Testar link
+              </a>
+            )}
+          </div>
         </div>
 
         {/* Pagamentos online — Mercado Pago */}

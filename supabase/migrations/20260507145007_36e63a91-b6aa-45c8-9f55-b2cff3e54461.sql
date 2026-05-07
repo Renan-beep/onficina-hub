@@ -1,0 +1,1 @@
+ALTER TABLE public.oficinas ADD COLUMN IF NOT EXISTS nf_prefeitura_url text;
