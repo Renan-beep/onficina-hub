@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Receipt, Copy, ExternalLink, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { OSWithRelations } from "./DemoOS";
@@ -19,8 +21,20 @@ interface Props {
 }
 
 const NFAssistente = ({ os }: Props) => {
-  const { oficina } = useAuth();
-  const nfUrl = (oficina as any)?.nf_prefeitura_url as string | undefined;
+  const { oficina_id } = useAuth();
+  const { data: nfUrl } = useQuery({
+    queryKey: ["nf-prefeitura-url", oficina_id],
+    queryFn: async () => {
+      if (!oficina_id) return null;
+      const { data } = await supabase
+        .from("oficinas")
+        .select("nf_prefeitura_url")
+        .eq("id", oficina_id)
+        .maybeSingle();
+      return ((data as any)?.nf_prefeitura_url as string | null) || null;
+    },
+    enabled: !!oficina_id,
+  });
 
   const servicosTexto = useMemo(() => {
     const arr = (os.os_servicos || []).map((s: any) => s.nome_servico).filter(Boolean);
