@@ -31,6 +31,7 @@ const plans = [
     features: [
       "Tudo do Starter",
       "Gestão de Pátio — veja onde está cada carro por técnico, serviço e OS",
+      "Encontre o seu carro pelo QR Code",
       "Controle de Agendamento — gerencie entradas ou libere para o cliente escolher o dia",
       "Site próprio da sua oficina — 3 modelos prontos + personalizado sob consulta",
       "Gestão de performance da equipe",
