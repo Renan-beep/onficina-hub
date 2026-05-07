@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import OSSheetContent from "./OSSheetContent";
+import { OSQRCode } from "@/components/OSQRCode";
 import EmptyModuleState from "./EmptyModuleState";
 import type { Tables } from "@/integrations/supabase/types";
 import type { OSWithRelations } from "./DemoOS";
@@ -263,10 +264,17 @@ const OSCard = ({ os, onClick }: { os: OSWithRelations; onClick: () => void }) =
   const v = os.veiculos;
   const servPrincipal = os.os_servicos?.[0]?.nome_servico || "—";
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="rounded-md border border-border bg-background p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/40"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      className="cursor-pointer rounded-md border border-border bg-background p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/40"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-xs font-bold text-foreground">{v?.placa || "—"}</span>
@@ -285,7 +293,16 @@ const OSCard = ({ os, onClick }: { os: OSWithRelations; onClick: () => void }) =
         <Wrench className="mr-1 inline h-3 w-3" />
         {servPrincipal}
       </div>
-    </button>
+      <div className="mt-2 flex justify-end" onClick={(e) => e.stopPropagation()}>
+        <OSQRCode
+          tokenCliente={(os as any).token_cliente}
+          osNumero={os.id?.slice(0, 8).toUpperCase()}
+          placa={v?.placa}
+          modelo={[v?.marca, v?.modelo].filter(Boolean).join(" ")}
+          size="sm"
+        />
+      </div>
+    </div>
   );
 };
 

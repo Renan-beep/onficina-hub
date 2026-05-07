@@ -52,6 +52,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { OSWithRelations } from "./DemoOS";
 import NFAssistente from "./NFAssistente";
+import { OSQRCode } from "@/components/OSQRCode";
 import type { Tables } from "@/integrations/supabase/types";
 
 interface Props {
@@ -631,6 +632,13 @@ const OSSheetContent = ({ os, onClose }: Props) => {
             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
               {STAGE_LABELS[os.stage] || os.stage}
             </span>
+            <OSQRCode
+              tokenCliente={(os as any).token_cliente}
+              osNumero={os.id?.slice(0, 8).toUpperCase()}
+              placa={os.veiculos?.placa}
+              modelo={`${os.veiculos?.marca || ""} ${os.veiculos?.modelo || ""}`.trim()}
+              size="sm"
+            />
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
