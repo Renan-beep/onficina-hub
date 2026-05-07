@@ -820,6 +820,7 @@ export type Database = {
           logo_url: string | null
           mp_access_token: string | null
           mp_public_key: string | null
+          nf_prefeitura_url: string | null
           nome: string
           onboarding_completed: boolean
           plano: string
@@ -851,6 +852,7 @@ export type Database = {
           logo_url?: string | null
           mp_access_token?: string | null
           mp_public_key?: string | null
+          nf_prefeitura_url?: string | null
           nome: string
           onboarding_completed?: boolean
           plano?: string
@@ -882,6 +884,7 @@ export type Database = {
           logo_url?: string | null
           mp_access_token?: string | null
           mp_public_key?: string | null
+          nf_prefeitura_url?: string | null
           nome?: string
           onboarding_completed?: boolean
           plano?: string
