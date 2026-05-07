@@ -62,43 +62,32 @@ const Stars = ({ media, total }: { media: number; total: number }) => {
   );
 };
 
-const Galeria = ({ fotos }: { fotos: (SiteFoto | string)[] }) => {
-  if (!fotos?.length) return null;
-  const norm: SiteFoto[] = fotos.map((f) =>
-    typeof f === "string" ? { url: f, servico_nome: null } : f
-  );
-  const groups = new Map<string, { nome: string; urls: string[] }>();
-  for (const f of norm) {
-    const key = f.servico_id || f.servico_nome || "_sem";
-    const nome = f.servico_nome || "Galeria";
-    const g = groups.get(key) || { nome, urls: [] };
-    g.urls.push(f.url);
-    groups.set(key, g);
-  }
+const normalizeFotos = (fotos: (SiteFoto | string)[] | undefined): SiteFoto[] =>
+  (fotos || []).map((f) => (typeof f === "string" ? { url: f, servico_nome: null } : f));
+
+const fotosDoServico = (fotos: SiteFoto[], s: { id: string; nome: string }) =>
+  fotos
+    .filter(
+      (f) =>
+        (f.servico_id && f.servico_id === s.id) ||
+        (!f.servico_id && f.servico_nome && f.servico_nome === s.nome),
+    )
+    .map((f) => f.url);
+
+const ServicoFotos = ({ urls }: { urls: string[] }) => {
+  if (!urls.length) return null;
   return (
-    <section className="px-4 py-12">
-      <div className="mx-auto max-w-5xl space-y-10">
-        <h2 className="text-xl font-bold uppercase tracking-wide">Nossos trabalhos</h2>
-        {Array.from(groups.values()).map((g, gi) => (
-          <div key={gi}>
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider opacity-80">
-              {g.nome}
-            </h3>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-              {g.urls.map((url, i) => (
-                <img
-                  key={i}
-                  src={url}
-                  alt=""
-                  loading="lazy"
-                  className="aspect-square w-full rounded-xl border border-current/10 object-cover"
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
+    <div className="mt-3 grid grid-cols-3 gap-1.5">
+      {urls.slice(0, 6).map((url, i) => (
+        <img
+          key={i}
+          src={url}
+          alt=""
+          loading="lazy"
+          className="aspect-square w-full rounded-md object-cover"
+        />
+      ))}
+    </div>
   );
 };
 
