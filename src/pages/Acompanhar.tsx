@@ -169,6 +169,60 @@ const Acompanhar = () => {
             })}
           </div>
         )}
+
+        {/* Quilometragem */}
+        {(os.km_inicial || os.km_final) && (
+          <div className="mt-6 rounded-xl border border-border bg-card p-4">
+            <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Quilometragem
+            </h2>
+            <div className="space-y-1 text-sm">
+              {os.km_inicial != null && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Entrada:</span>
+                  <span className="font-medium text-foreground">
+                    {Number(os.km_inicial).toLocaleString("pt-BR")} km
+                  </span>
+                </div>
+              )}
+              {os.km_final != null && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Saída:</span>
+                  <span className="font-medium text-foreground">
+                    {Number(os.km_final).toLocaleString("pt-BR")} km
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Histórico */}
+        {Array.isArray(os.os_movimentacoes) && os.os_movimentacoes.length > 0 && (
+          <div className="mt-6 rounded-xl border border-border bg-card p-4">
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Histórico
+            </h2>
+            <ul className="space-y-3">
+              {[...os.os_movimentacoes].reverse().map((m: any, i: number) => (
+                <li key={i} className="flex gap-3 text-sm">
+                  <Circle className="mt-1 h-2 w-2 shrink-0 fill-primary text-primary" />
+                  <div className="flex-1">
+                    <p className="text-foreground">{m.descricao}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(m.created_at).toLocaleDateString("pt-BR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );
