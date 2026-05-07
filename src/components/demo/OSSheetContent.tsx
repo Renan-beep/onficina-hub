@@ -51,6 +51,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { OSWithRelations } from "./DemoOS";
+import NFAssistente from "./NFAssistente";
 import type { Tables } from "@/integrations/supabase/types";
 
 interface Props {
