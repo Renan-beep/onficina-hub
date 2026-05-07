@@ -244,7 +244,7 @@ const DemoOS = ({ initialOsId, onConsumeInitialOsId }: DemoOSProps = {}) => {
 
       {/* Sheet lateral */}
       <Sheet open={!!selectedOS} onOpenChange={(open) => !open && setSelectedOS(null)}>
-        <SheetContent side="right" className="w-full max-w-3xl overflow-y-auto p-0 sm:max-w-3xl">
+        <SheetContent side="right" className="w-full overflow-y-auto p-0 sm:max-w-3xl">
           {selectedOSData && (
             <OSSheetContent os={selectedOSData} onClose={() => setSelectedOS(null)} />
           )}
