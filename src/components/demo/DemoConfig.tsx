@@ -527,6 +527,7 @@ const DemoConfig = () => {
     { key: "notificacoes", label: "Notificações", icon: Bell, desc: "Resumo diário por e-mail" },
     { key: "google", label: "Avaliação do Google", icon: Star, desc: "Link para reviews públicas" },
     { key: "pagamentos", label: "Pagamentos online", icon: Wallet, desc: "Conecte o Mercado Pago (PIX e cartão)" },
+    { key: "fiscal", label: "Fiscal", icon: Receipt, desc: "Link do sistema de NF da prefeitura" },
     { key: "agenda", label: "Agendamento online", icon: CalendarDays, desc: "Janela e limites de agenda" },
     { key: "site", label: "Site da oficina", icon: Globe, desc: "Página pública e templates" },
     ...(isDono ? [{ key: "equipe", label: "Minha equipe", icon: Users, desc: "Operadores e permissões" }] : []),
