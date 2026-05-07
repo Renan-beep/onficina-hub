@@ -240,6 +240,7 @@ const DemoConfig = () => {
       setCnpj(oficina.cnpj || "");
       setEndereco(oficina.endereco || "");
       setGoogleUrl(oficina.google_review_url || "");
+      setNfUrl((oficina as any).nf_prefeitura_url || "");
       setSiteAtivo(!!(oficina as any).landing_ativo);
       setSiteSlug(oficina.slug || "");
       setSiteTemplate(Number((oficina as any).landing_template) || 1);
