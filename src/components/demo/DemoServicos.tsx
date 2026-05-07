@@ -191,7 +191,7 @@ const DemoServicos = () => {
             <div>
               <label className="mb-1 block text-xs text-muted-foreground">Etapas de execução (uma por linha)</label>
               <textarea value={etapasText} onChange={(e) => setEtapasText(e.target.value)}
-                placeholder={"Drenar óleo antigo\nTrocar filtro\nAdicionar óleo novo\nVerificar nível"} rows={4}
+                placeholder={"Ex.: Desmontagem\nPreparação\nVerniz"} rows={4}
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
             </div>
 
