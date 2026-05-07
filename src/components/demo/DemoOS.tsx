@@ -139,13 +139,13 @@ const DemoOS = ({ initialOsId, onConsumeInitialOsId }: DemoOSProps = {}) => {
   return (
     <>
       {/* Stage tabs */}
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-8">
+      <div className="mb-6 flex gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-8 lg:overflow-visible lg:pb-0">
         {counts.map((stage) => (
           <button
             key={stage.key}
             type="button"
             onClick={() => setActiveStage(stage.key)}
-            className={`rounded-lg border p-3 text-center transition-colors ${
+            className={`flex-shrink-0 min-w-[120px] lg:min-w-0 rounded-lg border p-3 text-center transition-colors ${
               activeStage === stage.key
                 ? "border-primary bg-primary/10 text-primary"
                 : "border-border bg-card text-muted-foreground hover:border-primary/30"
@@ -244,7 +244,7 @@ const DemoOS = ({ initialOsId, onConsumeInitialOsId }: DemoOSProps = {}) => {
 
       {/* Sheet lateral */}
       <Sheet open={!!selectedOS} onOpenChange={(open) => !open && setSelectedOS(null)}>
-        <SheetContent side="right" className="w-full max-w-3xl overflow-y-auto p-0 sm:max-w-3xl">
+        <SheetContent side="right" className="w-full overflow-y-auto p-0 sm:max-w-3xl">
           {selectedOSData && (
             <OSSheetContent os={selectedOSData} onClose={() => setSelectedOS(null)} />
           )}

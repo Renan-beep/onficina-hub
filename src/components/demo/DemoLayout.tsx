@@ -24,6 +24,8 @@ import {
   CalendarClock,
   FileBarChart2,
   Package,
+  Menu,
+  X,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -66,6 +68,7 @@ interface DemoLayoutProps {
 const DemoLayout = ({ activeKey, onNavigate, children }: DemoLayoutProps) => {
   const navigate = useNavigate();
   const { signOut, oficina, oficina_id, isDono, isInGracePeriod } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const isPro = !!oficina?.plano && (PRO_PLANS.includes(oficina.plano) || isInGracePeriod);
 
@@ -338,15 +341,23 @@ const DemoLayout = ({ activeKey, onNavigate, children }: DemoLayoutProps) => {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:px-3"
+              className="hidden items-center gap-2 rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:px-3 lg:flex"
               title="Sair"
             >
               <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sair</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border lg:hidden"
+              aria-label="Menu"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
 
-        <nav className="flex items-center overflow-x-auto px-3 lg:px-6">
+        <nav className="hidden items-center overflow-x-auto px-3 lg:flex lg:px-6">
           <div className="flex items-center gap-1">
             {navItems.map((item) => (
               <button
@@ -377,6 +388,70 @@ const DemoLayout = ({ activeKey, onNavigate, children }: DemoLayoutProps) => {
           </div>
         </nav>
       </header>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setMenuOpen(false)}>
+          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />
+          <div
+            className="absolute right-0 top-0 h-full w-72 max-w-[85%] overflow-y-auto border-l border-border bg-card p-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Menu</span>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border"
+                aria-label="Fechar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex flex-col gap-1">
+              {navItems.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    handleNavClick(item);
+                    setMenuOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition-colors ${
+                    activeKey === item.key
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  <item.icon className="h-4 w-4" />
+                  <span className="flex-1">{item.label}</span>
+                  {item.proLocked && (
+                    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-primary">
+                      Pro
+                    </span>
+                  )}
+                  {item.key === "agenda" && pendentes > 0 && (
+                    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground">
+                      {pendentes}
+                    </span>
+                  )}
+                </button>
+              ))}
+              <div className="mt-3 border-t border-border pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <LogOut className="h-4 w-4" /> Sair
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="p-3 sm:p-4 lg:p-6">{children}</main>
     </div>
