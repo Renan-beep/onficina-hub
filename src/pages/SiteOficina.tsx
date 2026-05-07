@@ -77,14 +77,22 @@ const fotosDoServico = (fotos: SiteFoto[], s: { id: string; nome: string }) =>
 const ServicoFotos = ({ urls }: { urls: string[] }) => {
   if (!urls.length) return null;
   return (
-    <div className="mt-4 grid grid-cols-2 gap-2">
-      {urls.slice(0, 6).map((url, i) => (
+    <div className={`mt-4 ${
+      urls.length === 1
+        ? "grid grid-cols-1"
+        : "grid grid-cols-2 gap-2"
+    }`}>
+      {urls.slice(0, 4).map((url, i) => (
         <img
           key={i}
           src={url}
           alt=""
           loading="lazy"
-          className="aspect-[4/3] w-full rounded-lg object-cover"
+          className={`w-full rounded-lg object-cover ${
+            urls.length === 1
+              ? "h-56 sm:h-72"
+              : "h-36 sm:h-44"
+          }`}
         />
       ))}
     </div>
