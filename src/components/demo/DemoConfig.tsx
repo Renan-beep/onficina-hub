@@ -983,6 +983,45 @@ const DemoConfig = () => {
 
         </div>
 
+        {/* Fiscal — Link do sistema da prefeitura */}
+        <div hidden={section !== "fiscal"}>
+          <div className="rounded-lg border border-border p-5">
+            <div className="mb-2 flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-primary" />
+              <h3 className="text-sm font-medium text-foreground">Link do sistema de NF da prefeitura</h3>
+            </div>
+            <p className="mb-4 text-xs text-muted-foreground">
+              Este link será usado no botão de acesso rápido ao emitir notas fiscais manualmente,
+              dentro do Assistente de NF na etapa de Pagamento da OS.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                value={nfUrl}
+                onChange={(e) => setNfUrl(e.target.value)}
+                placeholder="https://nfe.suaprefeitura.gov.br"
+                className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+              <button
+                onClick={salvarNf}
+                disabled={savingNf}
+                className="rounded-lg bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:opacity-50"
+              >
+                {savingNf ? "Salvando..." : "Salvar"}
+              </button>
+            </div>
+            {nfUrl && /^https?:\/\//i.test(nfUrl) && (
+              <a
+                href={nfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              >
+                <ExternalLink className="h-3 w-3" /> Testar link
+              </a>
+            )}
+          </div>
+        </div>
+
         {/* Pagamentos online — Mercado Pago */}
         <div hidden={section !== "pagamentos"}>
           <div className="rounded-lg border border-border p-5 space-y-4">
