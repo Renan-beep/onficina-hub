@@ -16,6 +16,7 @@ import DemoPatio from "@/components/demo/DemoPatio";
 import DemoAnalytics from "@/components/demo/DemoAnalytics";
 import DemoEstoque from "@/components/demo/DemoEstoque";
 import OnboardingChecklist from "@/components/demo/OnboardingChecklist";
+import AgendaWelcomeDialog from "@/components/demo/AgendaWelcomeDialog";
 
 const pages: Record<string, React.ComponentType<any>> = {
   os: DemoOS,
