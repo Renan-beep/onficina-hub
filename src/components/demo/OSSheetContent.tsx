@@ -880,6 +880,8 @@ const OSSheetContent = ({ os, onClose }: Props) => {
             {/* PAGAMENTO */}
             {os.stage === "pagamento" && (
               <div className="space-y-5">
+                <NFAssistente os={os} />
+
                 <div className="rounded-xl border border-border bg-background p-5">
                   <p className="text-xs text-muted-foreground mb-1">Valor total</p>
                   <p className="text-2xl font-bold text-foreground">R$ {Number(os.valor_total).toFixed(2)}</p>
