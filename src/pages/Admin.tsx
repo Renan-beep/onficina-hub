@@ -72,6 +72,7 @@ const Admin = () => {
   return (
     <DemoLayout activeKey={safeKey} onNavigate={handleNavigate}>
       {isDono && <OnboardingChecklist onNavigate={setActiveKey} />}
+      <AgendaWelcomeDialog onGoToAgenda={() => setActiveKey("agenda")} />
       <Page {...pageProps} />
     </DemoLayout>
   );
